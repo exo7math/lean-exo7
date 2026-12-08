@@ -1,0 +1,480 @@
+% !TeX program = xelatex
+
+\documentclass[10pt,a4paper]{article}
+\usepackage{../../Technique/exo7lean}
+
+\hypersetup{pdflang=fr}
+
+\begin{document}
+
+\chapitre{Calculs et identités}
+
+\objectifs{Objectif. Faire ses premières preuves avec Lean.}
+
+\noindent\begin{tabular}{@{}lll@{}}
+Identités algébriques & \href{https://youtu.be/K0Zv4JPp2o4}{Vidéo du cours} & \href{https://youtu.be/qQUVlUC9lnA}{Vidéo de correction} \\
+Identités numériques & \href{https://youtu.be/OBWOx6FEiCc}{Vidéo du cours} & \href{https://youtu.be/9ftjBTvn7Uo}{Vidéo de correction} \\
+Égalités et substitutions & \href{https://youtu.be/Kw9Yoxb809g}{Vidéo du cours} & \href{https://youtu.be/sYM3ELEfPKs}{Vidéo de correction} \\
+Détailler une preuve & \href{https://youtu.be/J4vSNegtVd0}{Vidéo du cours} & \href{https://youtu.be/j6SwmfI7xXc}{Vidéo de correction} \\
+Utiliser des théorèmes & \href{https://youtu.be/6g1Z3DN0aBE}{Vidéo du cours} & \href{https://youtu.be/160INqnRiTU}{Vidéo de correction}
+\end{tabular}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Vérifier une identité algébrique}
+
+%---------------------------------------------------
+\subsection*{Un énoncé et sa preuve}
+
+Commençons par un énoncé très simple :
+\[
+  (a+b)^2 = a^2 + 2ab + b^2.
+\]
+
+Cette identité est valable quels que soient $a$ et $b$ réels et est facile à démontrer en développant le carré.
+
+En Lean, tout énoncé vrai, donné avec sa preuve, s'appelle un \defi{théorème}.
+
+Voici l'énoncé Lean correspondant :
+
+\begin{codelean}
+import Mathlib
+
+theorem carre_somme (a b : ℝ) :
+    (a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2 := by
+  ring
+\end{codelean}
+
+Vous retrouvez d'abord l'énoncé de l'identité algébrique.
+La preuve commence après \textbf{by}. Elle est ici
+juste composée de la tactique \textbf{ring}, car Lean/Mathlib sait faire les calculs algébriques basiques.
+
+%---------------------------------------------------
+\subsection*{Structure d'un théorème}
+
+\begin{itemize}
+  \item Un énoncé commence par le mot-clé \ci{theorem} suivi du nom du théorème.
+
+  \item Ensuite les variables, en précisant leur ensemble de définition.
+
+  \item Après les deux points \ci{:} se trouve l'énoncé du théorème.
+
+  \item Et après \ci{:= by} commence la preuve (généralement sur plusieurs lignes).
+
+  \item Ici, on a d'abord importé la bibliothèque Mathlib qui permet d'accéder aux outils utiles.
+\end{itemize}
+
+
+%---------------------------------------------------
+\subsection*{Travailler avec l'éditeur}
+
+On considère l'éditeur VS Code.
+
+La fenêtre de gauche est consacrée à la source du code. Le but est d'obtenir une \textbf{double coche bleue} à gauche de l'énoncé de chaque théorème. Cela signifie que l'énoncé est correct et la preuve est complète. Bravo !
+
+La fenêtre de droite est la fenêtre \emph{InfoView} qui affiche l'état du travail.
+Les informations dépendent de la position du curseur dans la fenêtre de gauche.
+Pour voir le but de départ, placez le curseur juste après \ci{by}.
+Pour voir le résultat d'une étape, placez-le à la fin de la ligne correspondante.
+Le plus important est de savoir quel est le \textbf{but à démontrer} (\emph{goal}).
+Ce but se trouve derrière le symbole \ci{⊢} qui signifie : «~il faut prouver ceci :~».
+Ce but change à chaque ligne de la preuve. À la fin de la preuve vous devez obtenir \emph{No goals}.
+Vous trouverez aussi des messages qui vous signalent les erreurs et donnent des indications.
+
+Pour saisir les symboles $\N$, $\Z$, $\Q$, $\R$ et $\C$ dans le code source,
+tapez respectivement \ci{\N}, \ci{\Z}, \ci{\Q}, \ci{\R} et \ci{\C}.
+On retrouve ces informations et plein d'autres en survolant une commande avec le pointeur de la souris.
+
+
+%---------------------------------------------------
+\subsection*{Ça ne marche pas !}
+
+Les débuts en Lean sont difficiles.
+Prouver ses premiers théorèmes peut prendre du temps.
+
+\begin{itemize}
+  \item Il faut prendre soin de l'\textbf{indentation}. Comme avec Python, ce sont les espaces en début de lignes qui déterminent les blocs de code.
+
+  \item La \textbf{syntaxe} est stricte. \ci{:}, \ci{=}, \ci{:=} ont chacun leur rôle. Au début le plus simple est de copier un théorème qui fonctionne et de le modifier.
+  Attention aussi aux majuscules et aux minuscules : \ci{f} et \ci{F} sont deux noms différents.
+
+  \item La tactique \textbf{sorry} permet de passer une preuve. Cela signifie «~je suis désolé, je donnerai la preuve plus tard~». C'est cependant très utile afin de vérifier que votre énoncé est syntaxiquement correct, avec \ci{sorry} vous obtenez un avertissement signalé par un triangle orange à gauche de l'énoncé.
+  Si vous avez une croix rouge, Lean signale une erreur dans l'énoncé ou dans la preuve.
+  Attention, avec \ci{sorry}, Lean accepte provisoirement l'énoncé sans vérifier qu'il est vrai.
+
+  \item Votre énoncé est-il correct ? Lean ne peut bien sûr vérifier que des \textbf{énoncés corrects}. Vous ne pourrez pas lui faire vérifier que $(a+b)^4 = a^4 + b^4$ par exemple.
+
+  \item La vraie difficulté commence si tous les points précédents sont corrects, mais que votre preuve ne fonctionne pas. Il faut être patient, utiliser un papier et un crayon pour prendre du recul. Ouvrir une fenêtre de chat pour discuter avec une IA en lui demandant de vous guider sans vous donner la solution.
+
+\end{itemize}
+
+
+%---------------------------------------------------
+\subsection*{Tactiques}
+
+Une preuve est une suite de lignes d'instructions.
+Chaque instruction est une étape élémentaire, la succession de toutes ces étapes justifie pourquoi les hypothèses démontrent la conclusion.
+
+Pour l'instant nous n'avons qu'une seule instruction \textbf{ring}, qui est une des \defi{tactiques} de Lean.
+
+La tactique \defi{ring} démontre une égalité en effectuant un calcul algébrique (avec éventuellement des variables), par exemple :
+\begin{itemize}
+  \item $(5x + 1) - (12x - 1) = -7x + 2$
+  \item $a^2 + 2ab + b^2 = (a + b)^2$
+  \item $x^{m+n} = x^m \cdot x^n$
+  \item $(u^2)^n = u^{2n}$
+  \item \ldots
+\end{itemize}
+
+Par contre la tactique \ci{ring} ne démontre pas $\frac{x}{x} = 1$, même avec l'hypothèse $x \ne 0$, ni $|x|^2 = x^2$.
+
+La tactique \ci{ring_nf} effectue aussi un calcul algébrique, mais elle sert à développer et à regrouper les termes du but.
+Elle permet de simplifier une expression avant de poursuivre la preuve.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Identités numériques}
+
+%---------------------------------------------------
+\subsection*{Calculs numériques}
+
+La tactique \defi{norm\_num} permet de démontrer des égalités numériques.
+Commençons par un exemple très simple :
+
+\begin{codelean}
+theorem addition_entiers :
+    (-2 : ℤ) + 5 = 3 := by
+  norm_num
+\end{codelean}
+
+Comme pour \ci{ring}, on écrit d'abord l'égalité à démontrer,
+puis la tactique construit une preuve du calcul.
+Voici un exemple avec des fractions :
+
+\begin{codelean}
+theorem somme_fractions :
+    (1 / 2 : ℚ) + 1 / 3 + 1 / 4 = 13 / 12 := by
+  norm_num
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Type des nombres}
+
+On peut préciser à Lean le type des nombres que l'on manipule,
+par exemple avec \ci{(-2 : ℤ)} ou \ci{(1 / 2 : ℚ)}.
+
+Lean peut aussi déduire le type des nombres à partir du contexte.
+Par exemple \ci{Real.sqrt 2} (pour le nombre réel $\sqrt 2$) ou
+\ci{1 + Complex.I} (pour le nombre complexe $1 + i$).
+
+On obtient le type d'une expression avec la commande \ci{#check},
+et davantage d'informations avec \ci{#print}.
+Placez le curseur sur la commande pour lire son résultat dans l'\emph{InfoView}.
+
+%---------------------------------------------------
+\subsection*{Définir un nombre ou une fonction}
+
+Le mot-clé \defi{def} permet de donner un nom à un nombre ou de définir une fonction.
+
+\begin{codelean}
+def n : ℕ := 3
+def g (x : ℝ) : ℝ := x + 1
+
+#check g
+#print g
+\end{codelean}
+
+Ici, \ci{n} désigne l'entier naturel $3$, et \ci{g} est la fonction $g : \R \to \R$ qui à $x$ associe $x+1$.
+\ci{#check g} affiche son type et \ci{#print g} affiche aussi sa définition.
+
+Pour calculer une image, on écrit \ci{g x} ou \ci{g (x)}, avec un espace après le nom de la fonction.
+Pour une expression plus longue, on écrit \ci{g (x + 1)}.
+
+Pour une fonction à deux paramètres, on écrirait \ci{f x y} ou \ci{f (x + 1) (y + 2)}.
+
+Une définition reste valable dans la suite du fichier.
+Pour définir un autre nombre ou une autre fonction, choisissez un autre nom.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Égalités et substitutions}
+
+%---------------------------------------------------
+\subsection*{Égalités avec rfl}
+
+La tactique \defi{rfl} (pour \emph{reflexivity}) permet de démontrer
+une égalité dont les deux membres sont identiques :
+
+\begin{codelean}
+theorem egalite_identique (x y : ℝ) :
+    x + 2 * y = x + 2 * y := by
+  rfl
+\end{codelean}
+
+Les deux membres peuvent aussi devenir identiques en explicitant
+les définitions :
+
+\begin{codelean}
+def f (x : ℝ) := x ^ 2
+
+theorem definition_carre (x : ℝ) :
+    f (x + 1) = (x + 1) ^ 2 := by
+  rfl
+\end{codelean}
+
+Dans les calculs qui suivent, on cherchera souvent à transformer le but
+jusqu'à ce que les deux membres de l'égalité soient identiques pour Lean.
+
+Attention, \ci{rfl} ne démontre pas l'égalité $x+y=y+x$.
+Elle ne remplace donc pas les tactiques \ci{ring} ou \ci{norm_num}.
+
+Remarque. La tactique \ci{unfold F} déplie la définition de \ci{F} dans le but pour effectuer ensuite un calcul.
+
+
+%---------------------------------------------------
+\subsection*{Substitutions avec rw}
+
+La tactique \defi{rw} (pour \emph{rewrite}) permet de remplacer
+une expression par une autre qui lui est égale.
+Par exemple, si l'on dispose d'une hypothèse \ci{h : y = x + 1}, alors
+\ci{rw [h]} remplace \ci{y} par \ci{x + 1} dans le but :
+
+\begin{codelean}
+theorem substitution (x y : ℝ) (h : y = x + 1) :
+    y ^ 2 = x ^ 2 + 2 * x + 1 := by
+  rw [h]
+  ring
+\end{codelean}
+
+Après \ci{rw [h]}, le but devient
+\ci{(x + 1) ^ 2 = x ^ 2 + 2 * x + 1}, que \ci{ring} démontre.
+Le nom \ci{h} est un nom usuel pour une hypothèse, mais vous pouvez
+choisir un autre nom.
+
+
+
+Pour utiliser une égalité dans l'autre sens, on écrit \ci{rw [← h]} :
+
+\begin{codelean}
+theorem substitution_inverse (x y : ℝ)
+    (h : y ^ 2 = x ^ 2 + 1) :
+    (x ^ 2 + 1) ^ 2 = y ^ 4 := by
+  rw [← h]
+  ring
+\end{codelean}
+
+Ici, on remplace \ci{x ^ 2 + 1} par \ci{y ^ 2}.
+Pour saisir la flèche \ci{←}, tapez \ci{\l}.
+
+Après une réécriture, \ci{rw} essaie de terminer la preuve avec \ci{rfl}.
+Si les deux membres sont devenus identiques, vous obtenez directement \emph{No goals}.
+Dans d'autres situations, il faut écrire explicitement \ci{rfl}.
+
+
+Attention aux parenthèses ! Lean lit \ci{a + b + c} comme \ci{(a + b) + c}.
+L'expression \ci{b + c} n'y apparaît donc pas directement.
+
+De même, \ci{-a / b} est lu comme \ci{(-a) / b}.
+Cette expression est bien égale à \ci{-(a / b)}, mais les deux écritures ne présentent pas le calcul de la même façon.
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Détailler une preuve}
+
+%---------------------------------------------------
+\subsection*{Suite de calculs avec calc}
+
+Le mot-clé \defi{calc} permet de détailler une suite de calculs.
+Chaque égalité doit être justifiée.
+Le symbole \ci{_} (tiret bas) reprend le membre de droite
+de la ligne précédente.
+
+\begin{codelean}
+theorem calcul_detaille (u v : ℤ) (k : ℕ)
+    (h : u = 1 - k * v) :
+    (u + k * v) ^ k = 1 := by
+  calc
+    -- On remplace u par 1 - k * v.
+    (u + k * v) ^ k = (1 - k * v + k * v) ^ k := by rw [h]
+    -- On simplifie l'expression.
+    _ = 1 ^ k := by ring
+    -- On termine le calcul.
+    _ = 1 := by norm_num
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Étapes intermédiaires avec have}
+
+La tactique \defi{have} permet d'énoncer un résultat intermédiaire.
+Ce résultat apparaît d'abord comme un sous-but à prouver.
+Une fois démontré, il est disponible comme une nouvelle hypothèse
+pour la suite de la preuve.
+
+\begin{codelean}
+theorem etapes_intermediaires (a b x : ℝ)
+    (h1 : a = x + 1) (h2 : b = x - 1) :
+    (a + b) ^ 2 + (a - b) ^ 2 = 4 * x ^ 2 + 4 := by
+  -- Calcul de la somme
+  have h3 : a + b = 2 * x := by
+    rw [h1]
+    rw [h2]
+    ring
+  -- Calcul de la différence
+  have h4 : a - b = 2 := by
+    rw [h1]
+    rw [h2]
+    ring
+  -- Utilisation des deux résultats
+  rw [h3]
+  rw [h4]
+  ring
+\end{codelean}
+
+On calcule ici la somme et la différence avant de les utiliser
+pour terminer la preuve.
+L'indentation délimite la preuve de chaque résultat intermédiaire.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Utiliser des théorèmes}
+
+%---------------------------------------------------
+\subsection*{Réutiliser une égalité}
+
+Pour démontrer un nouveau résultat, on utilise souvent des résultats connus.
+La tactique \ci{rw [montheoreme]} permet de réécrire le but
+à l'aide d'une égalité démontrée dans \ci{montheoreme}.
+\begin{codelean}
+theorem difference_cubes (x y : ℝ) :
+    x ^ 3 - y ^ 3 = (x - y) * (x ^ 2 + x * y + y ^ 2) := by
+  ring
+
+theorem difference_cubes_ecart_un (a b : ℝ) (h : a - b = 1) :
+    a ^ 3 - b ^ 3 = a ^ 2 + a * b + b ^ 2 := by
+  -- On factorise la différence des cubes pour faire apparaître a - b.
+  rw [difference_cubes a b]
+  -- On remplace a - b par 1.
+  rw [h]
+  ring
+\end{codelean}
+
+La première réécriture utilise \ci{difference_cubes a b} pour faire apparaître
+le facteur \ci{a - b}. La seconde le remplace par \ci{1} grâce à l'hypothèse
+\ci{h}. La tactique \ci{ring} termine le calcul.
+
+%---------------------------------------------------
+\subsection*{Théorèmes de Mathlib}
+
+Mathlib contient de nombreux théorèmes déjà démontrés.
+Par exemple, les fonctions trigonométriques s'écrivent
+\ci{Real.sin}, \ci{Real.cos} et \ci{Real.tan}.
+Voici trois égalités que l'on peut utiliser :
+\begin{itemize}
+  \item $\cos(x)^2+\sin(x)^2=1$ : \ci{Real.cos_sq_add_sin_sq x}
+
+  \item $\cos(x+y)=\cos(x)\cos(y)-\sin(x)\sin(y)$ : \ci{Real.cos_add x y}
+
+  \item $\sin(x+y)=\sin(x)\cos(y)+\cos(x)\sin(y)$ : \ci{Real.sin_add x y}
+\end{itemize}
+
+On peut écrire \ci{rw [Real.sin_add x y]} en précisant les arguments,
+ou simplement \ci{rw [Real.sin_add]} lorsque Lean peut les déterminer.
+Comme pour une hypothèse, la flèche \ci{←} permet d'utiliser
+l'égalité dans l'autre sens.
+
+Lorsque les arguments ne sont pas précisés, Lean les détermine à partir d'une expression trouvée dans le but.
+Une seule instruction ne traite donc pas forcément toutes les utilisations possibles du théorème.
+Par exemple, dans \ci{(x + 0) + (y + 0)}, \ci{rw [add_zero]} simplifie \ci{x + 0} ; il faut répéter la réécriture pour simplifier aussi \ci{y + 0}.
+
+
+
+%---------------------------------------------------
+%\subsection*{Valeurs aux angles classiques}
+
+Le nombre $\pi$ s'écrit \ci{Real.pi}.
+Les valeurs du cosinus aux angles classiques sont données
+par les théorèmes suivants :
+\begin{itemize}
+  \item $\cos(0)=1$ : \ci{Real.cos_zero}
+  \item $\cos(\pi/6)=\sqrt{3}/2$ : \ci{Real.cos_pi_div_six}
+  \item $\cos(\pi/4)=\sqrt{2}/2$ : \ci{Real.cos_pi_div_four}
+  \item $\cos(\pi/3)=1/2$ : \ci{Real.cos_pi_div_three}
+  \item $\cos(\pi/2)=0$ : \ci{Real.cos_pi_div_two}
+  \item $\cos(\pi)=-1$ : \ci{Real.cos_pi}
+  \item $\cos(2\pi)=1$ : \ci{Real.cos_two_pi}
+\end{itemize}
+
+Mathlib donne aussi les valeurs du sinus à ces angles.
+
+\begin{codelean}
+theorem somme_trigonometrique (α : ℝ)
+    (h : α = Real.pi / 4) :
+    Real.cos α + Real.sin α = Real.sqrt 2 := by
+  rw [h]
+  rw [Real.cos_pi_div_four]
+  rw [Real.sin_pi_div_four]
+  norm_num
+\end{codelean}
+
+La notation \ci{rw [h1, h2]} permet d'enchaîner deux réécritures.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Résumé}
+
+\begin{itemize}
+  \item \ci{rfl} : démontrer une égalité dont les deux membres sont identiques pour Lean.
+
+  \item \ci{norm_num} : démontrer une égalité numérique.
+
+  \item \ci{ring} : démontrer une égalité par un calcul algébrique.
+
+  \item \ci{ring_nf} : développer et regrouper les termes d'une expression algébrique.
+
+  \item \ci{rw [h]} : réécrire à l'aide d'une égalité.
+
+  \item \ci{rw [← h]} permet de l'utiliser dans l'autre sens.
+
+  \item \ci{sorry} : laisser provisoirement une preuve à compléter.
+
+  \item \ci{calc} : détailler une suite de calculs en justifiant chaque étape.
+
+  \item \ci{have} : énoncer et démontrer un résultat intermédiaire.
+  
+  \item \ci{def} : définir une constante ou une fonction.
+
+  \item \ci{unfold F} : expliciter la définition de \ci{F}.
+
+  \item \ci{#check} : afficher le type d'une expression.
+
+  \item \ci{#print} : afficher davantage d'informations sur une définition ou un théorème.
+\end{itemize}
+
+\end{document}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Section}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Section}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%---------------------------------------------------
+\subsection*{Subsection}

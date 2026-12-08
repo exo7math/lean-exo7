@@ -1,0 +1,475 @@
+% !TeX program = xelatex
+
+\documentclass[10pt,a4paper]{article}
+\usepackage{../../Technique/exo7lean}
+\setdefaultlanguage{english}
+
+\hypersetup{pdflang=en}
+
+\begin{document}
+
+\chapitre{Calculations and Identities}
+
+\objectifs{Objective. Write your first proofs in Lean.}
+
+\href{https://www.youtube.com/@ApprendreLEAN}{Watch the course on YouTube} \textbf{(in French only)}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Verifying an algebraic identity}
+
+%---------------------------------------------------
+\subsection*{A statement and its proof}
+
+Let us start with a very simple statement:
+\[
+  (a+b)^2 = a^2 + 2ab + b^2.
+\]
+
+This identity holds for any real numbers $a$ and $b$ and is easy to prove by expanding the square.
+
+In Lean, any true statement supplied with its proof is called a \defi{theorem}.
+
+Here is the corresponding Lean statement:
+
+\begin{codelean}
+import Mathlib
+
+theorem square_sum (a b : ℝ) :
+    (a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2 := by
+  ring
+\end{codelean}
+
+First comes the statement of the algebraic identity.
+The proof starts after \textbf{by}. Here it
+consists of just the \textbf{ring} tactic, since Lean/Mathlib can perform basic algebraic calculations.
+
+%---------------------------------------------------
+\subsection*{Structure of a theorem}
+
+\begin{itemize}
+  \item A statement starts with the keyword \ci{theorem}, followed by the theorem's name.
+
+  \item Next come the variables, with their types specified.
+
+  \item After the colon \ci{:} comes the statement of the theorem.
+
+  \item After \ci{:= by} comes the proof (usually spanning several lines).
+
+  \item Here, we first imported the Mathlib library to access the tools we need.
+\end{itemize}
+
+
+%---------------------------------------------------
+\subsection*{Working with the editor}
+
+We use the VS Code editor.
+
+The left-hand pane contains the source code. The aim is to obtain a \textbf{double blue tick} to the left of each theorem's statement. This means that the statement is correct and the proof is complete. Well done!
+
+The right-hand pane is \emph{InfoView}, which displays the current proof state.
+The information depends on the cursor's position in the left-hand pane.
+To see the initial goal, place the cursor just after \ci{by}.
+To see the result of a step, place it at the end of the corresponding line.
+The most important thing is to know what \textbf{goal you need to prove}.
+This goal appears after the symbol \ci{⊢}, which means: ``you need to prove this:''.
+The goal changes with each line of the proof. At the end of the proof, you should see \emph{No goals}.
+You will also find messages reporting errors and providing hints.
+
+To enter the symbols $\N$, $\Z$, $\Q$, $\R$ and $\C$ in the source code,
+type \ci{\N}, \ci{\Z}, \ci{\Q}, \ci{\R} and \ci{\C} respectively.
+You can find this information and much more by hovering over a command with the mouse pointer.
+
+
+%---------------------------------------------------
+\subsection*{It does not work!}
+
+Getting started with Lean is difficult.
+Proving your first theorems can take time.
+
+\begin{itemize}
+  \item Pay attention to \textbf{indentation}. As in Python, spaces at the start of lines determine the blocks of code.
+
+  \item The \textbf{syntax} is strict. \ci{:}, \ci{=}, \ci{:=} each have their own role. At first, the easiest approach is to copy a theorem that works and modify it.
+  Also pay attention to upper- and lower-case letters: \ci{f} and \ci{F} are two different names.
+
+  \item The \textbf{sorry} tactic lets you skip a proof. It means ``sorry, I will provide the proof later''. It is very useful for checking that your statement is syntactically correct: with \ci{sorry}, you get a warning indicated by an orange triangle to the left of the statement.
+  A red cross means that Lean has found an error in the statement or proof.
+  Note that with \ci{sorry}, Lean temporarily accepts the statement without checking that it is true.
+
+  \item Is your statement correct? Of course, Lean can only verify \textbf{correct statements}. For example, you cannot make it verify that $(a+b)^4 = a^4 + b^4$.
+
+  \item The real difficulty begins when all the points above are correct but your proof still does not work. Be patient, and use pencil and paper to take a step back. Open a chat window to discuss the problem with an AI, asking it to guide you without giving you the solution.
+
+\end{itemize}
+
+
+%---------------------------------------------------
+\subsection*{Tactics}
+
+A proof is a sequence of lines of instructions.
+Each instruction is an elementary step; together, these steps justify why the hypotheses imply the conclusion.
+
+So far, we have only used one instruction, \textbf{ring}, which is one of Lean's \defi{tactics}.
+
+The \defi{ring} tactic proves an equality by performing an algebraic calculation (possibly involving variables), for example:
+\begin{itemize}
+  \item $(5x + 1) - (12x - 1) = -7x + 2$
+  \item $a^2 + 2ab + b^2 = (a + b)^2$
+  \item $x^{m+n} = x^m \cdot x^n$
+  \item $(u^2)^n = u^{2n}$
+  \item \ldots
+\end{itemize}
+
+However, the \ci{ring} tactic does not prove $\frac{x}{x} = 1$, even with the hypothesis $x \ne 0$, or $|x|^2 = x^2$.
+
+The \ci{ring_nf} tactic also performs an algebraic calculation, but it is used to expand and collect the terms in the goal.
+It can simplify an expression before you continue the proof.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Numerical identities}
+
+%---------------------------------------------------
+\subsection*{Numerical calculations}
+
+The \defi{norm\_num} tactic proves numerical equalities.
+Let us start with a very simple example:
+
+\begin{codelean}
+theorem integer_addition :
+    (-2 : ℤ) + 5 = 3 := by
+  norm_num
+\end{codelean}
+
+As with \ci{ring}, we first write the equality to prove,
+then the tactic constructs a proof of the calculation.
+Here is an example with fractions:
+
+\begin{codelean}
+theorem sum_fractions :
+    (1 / 2 : ℚ) + 1 / 3 + 1 / 4 = 13 / 12 := by
+  norm_num
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Types of numbers}
+
+You can specify the type of the numbers you are working with,
+for example by writing \ci{(-2 : ℤ)} or \ci{(1 / 2 : ℚ)}.
+
+Lean can also infer the type of the numbers from the context.
+For example, \ci{Real.sqrt 2} (for the real number $\sqrt 2$) or
+\ci{1 + Complex.I} (for the complex number $1 + i$).
+
+You can obtain the type of an expression with the \ci{#check} command,
+and more information with \ci{#print}.
+Place the cursor on the command to read its output in \emph{InfoView}.
+
+%---------------------------------------------------
+\subsection*{Defining a number or a function}
+
+The keyword \defi{def} lets you name a number or define a function.
+
+\begin{codelean}
+def n : ℕ := 3
+def g (x : ℝ) : ℝ := x + 1
+
+#check g
+#print g
+\end{codelean}
+
+Here, \ci{n} denotes the natural number $3$, and \ci{g} is the function $g : \R \to \R$ that maps $x$ to $x+1$.
+\ci{#check g} displays its type, and \ci{#print g} also displays its definition.
+
+To calculate a function value, write \ci{g x} or \ci{g (x)}, with a space after the function name.
+For a longer expression, write \ci{g (x + 1)}.
+
+For a function with two parameters, you would write \ci{f x y} or \ci{f (x + 1) (y + 2)}.
+
+A definition remains available throughout the rest of the file.
+To define another number or function, choose a different name.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Equalities and substitutions}
+
+%---------------------------------------------------
+\subsection*{Equalities with rfl}
+
+The \defi{rfl} tactic (short for \emph{reflexivity}) proves
+an equality whose two sides are identical:
+
+\begin{codelean}
+theorem identical_equality (x y : ℝ) :
+    x + 2 * y = x + 2 * y := by
+  rfl
+\end{codelean}
+
+The two sides can also become identical by unfolding
+the definitions:
+
+\begin{codelean}
+def f (x : ℝ) := x ^ 2
+
+theorem square_definition (x : ℝ) :
+    f (x + 1) = (x + 1) ^ 2 := by
+  rfl
+\end{codelean}
+
+In the calculations that follow, we will often try to transform the goal
+until the two sides of the equality are identical to Lean.
+
+Note that \ci{rfl} does not prove the equality $x+y=y+x$.
+It therefore does not replace the \ci{ring} or \ci{norm_num} tactics.
+
+Remark. The tactic \ci{unfold F} unfolds the definition of \ci{F} in the goal so that you can perform a calculation.
+
+
+%---------------------------------------------------
+\subsection*{Substitutions with rw}
+
+The \defi{rw} tactic (short for \emph{rewrite}) replaces
+an expression with another expression equal to it.
+For example, if we have a hypothesis \ci{h : y = x + 1}, then
+\ci{rw [h]} replaces \ci{y} with \ci{x + 1} in the goal:
+
+\begin{codelean}
+theorem substitution (x y : ℝ) (h : y = x + 1) :
+    y ^ 2 = x ^ 2 + 2 * x + 1 := by
+  rw [h]
+  ring
+\end{codelean}
+
+After \ci{rw [h]}, the goal becomes
+\ci{(x + 1) ^ 2 = x ^ 2 + 2 * x + 1}, which \ci{ring} proves.
+The name \ci{h} is a conventional name for a hypothesis, but you can
+choose another name.
+
+
+
+To use an equality in the reverse direction, write \ci{rw [← h]}:
+
+\begin{codelean}
+theorem reverse_substitution (x y : ℝ)
+    (h : y ^ 2 = x ^ 2 + 1) :
+    (x ^ 2 + 1) ^ 2 = y ^ 4 := by
+  rw [← h]
+  ring
+\end{codelean}
+
+Here, we replace \ci{x ^ 2 + 1} with \ci{y ^ 2}.
+Type \ci{\l} to enter the arrow \ci{←}.
+
+After a rewrite, \ci{rw} tries to finish the proof using \ci{rfl}.
+If the two sides have become identical, you immediately get \emph{No goals}.
+In other situations, you need to write \ci{rfl} explicitly.
+
+
+Pay attention to parentheses! Lean reads \ci{a + b + c} as \ci{(a + b) + c}.
+The expression \ci{b + c} therefore does not appear directly in it.
+
+Likewise, \ci{-a / b} is read as \ci{(-a) / b}.
+This expression is indeed equal to \ci{-(a / b)}, but the two forms do not present the calculation in the same way.
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Writing out a proof}
+
+%---------------------------------------------------
+\subsection*{A sequence of calculations with calc}
+
+The keyword \defi{calc} lets you write out a sequence of calculations.
+Each equality must be justified.
+The symbol \ci{_} (underscore) stands for the right-hand side
+of the previous line.
+
+\begin{codelean}
+theorem detailed_calculation (u v : ℤ) (k : ℕ)
+    (h : u = 1 - k * v) :
+    (u + k * v) ^ k = 1 := by
+  calc
+    -- Replace u with 1 - k * v.
+    (u + k * v) ^ k = (1 - k * v + k * v) ^ k := by rw [h]
+    -- Simplify the expression.
+    _ = 1 ^ k := by ring
+    -- Finish the calculation.
+    _ = 1 := by norm_num
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Intermediate steps with have}
+
+The \defi{have} tactic lets you state an intermediate result.
+This result first appears as a subgoal to prove.
+Once proved, it is available as a new hypothesis
+for the rest of the proof.
+
+\begin{codelean}
+theorem intermediate_steps (a b x : ℝ)
+    (h1 : a = x + 1) (h2 : b = x - 1) :
+    (a + b) ^ 2 + (a - b) ^ 2 = 4 * x ^ 2 + 4 := by
+  -- Calculating the sum
+  have h3 : a + b = 2 * x := by
+    rw [h1]
+    rw [h2]
+    ring
+  -- Calculating the difference
+  have h4 : a - b = 2 := by
+    rw [h1]
+    rw [h2]
+    ring
+  -- Using both results
+  rw [h3]
+  rw [h4]
+  ring
+\end{codelean}
+
+Here we calculate the sum and difference before using them
+to finish the proof.
+Indentation delimits the proof of each intermediate result.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Using theorems}
+
+%---------------------------------------------------
+\subsection*{Reusing an equality}
+
+To prove a new result, we often use known results.
+The tactic \ci{rw [mytheorem]} rewrites the goal
+using an equality proved in \ci{mytheorem}.
+\begin{codelean}
+theorem difference_cubes (x y : ℝ) :
+    x ^ 3 - y ^ 3 = (x - y) * (x ^ 2 + x * y + y ^ 2) := by
+  ring
+
+theorem difference_cubes_gap_one (a b : ℝ) (h : a - b = 1) :
+    a ^ 3 - b ^ 3 = a ^ 2 + a * b + b ^ 2 := by
+  -- Factor the difference of cubes to bring out a - b.
+  rw [difference_cubes a b]
+  -- Replace a - b with 1.
+  rw [h]
+  ring
+\end{codelean}
+
+The first rewrite uses \ci{difference_cubes a b} to bring out the factor
+\ci{a - b}. The second replaces it with \ci{1} using the hypothesis \ci{h}.
+The \ci{ring} tactic finishes the calculation.
+
+%---------------------------------------------------
+\subsection*{Mathlib theorems}
+
+Mathlib contains many theorems that have already been proved.
+For example, the trigonometric functions are written as
+\ci{Real.sin}, \ci{Real.cos} and \ci{Real.tan}.
+Here are three equalities that we can use:
+\begin{itemize}
+  \item $\cos(x)^2+\sin(x)^2=1$ : \ci{Real.cos_sq_add_sin_sq x}
+
+  \item $\cos(x+y)=\cos(x)\cos(y)-\sin(x)\sin(y)$ : \ci{Real.cos_add x y}
+
+  \item $\sin(x+y)=\sin(x)\cos(y)+\cos(x)\sin(y)$ : \ci{Real.sin_add x y}
+\end{itemize}
+
+You can write \ci{rw [Real.sin_add x y]}, specifying the arguments,
+or simply \ci{rw [Real.sin_add]} when Lean can infer them.
+As with a hypothesis, the arrow \ci{←} lets you use
+the equality in the reverse direction.
+
+When the arguments are not specified, Lean infers them from an expression found in the goal.
+A single instruction therefore does not necessarily handle every possible use of the theorem.
+For example, in \ci{(x + 0) + (y + 0)}, \ci{rw [add_zero]} simplifies \ci{x + 0}; repeat the rewrite to simplify \ci{y + 0} as well.
+
+
+
+%---------------------------------------------------
+%\subsection*{Values at standard angles}
+
+The number $\pi$ is written as \ci{Real.pi}.
+The values of cosine at standard angles are given
+by the following theorems:
+\begin{itemize}
+  \item $\cos(0)=1$ : \ci{Real.cos_zero}
+  \item $\cos(\pi/6)=\sqrt{3}/2$ : \ci{Real.cos_pi_div_six}
+  \item $\cos(\pi/4)=\sqrt{2}/2$ : \ci{Real.cos_pi_div_four}
+  \item $\cos(\pi/3)=1/2$ : \ci{Real.cos_pi_div_three}
+  \item $\cos(\pi/2)=0$ : \ci{Real.cos_pi_div_two}
+  \item $\cos(\pi)=-1$ : \ci{Real.cos_pi}
+  \item $\cos(2\pi)=1$ : \ci{Real.cos_two_pi}
+\end{itemize}
+
+Mathlib also gives the sine values at these angles.
+
+\begin{codelean}
+theorem trigonometric_sum (α : ℝ)
+    (h : α = Real.pi / 4) :
+    Real.cos α + Real.sin α = Real.sqrt 2 := by
+  rw [h]
+  rw [Real.cos_pi_div_four]
+  rw [Real.sin_pi_div_four]
+  norm_num
+\end{codelean}
+
+The notation \ci{rw [h1, h2]} performs two rewrites in succession.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Summary}
+
+\begin{itemize}
+  \item \ci{rfl}: prove an equality whose two sides are identical to Lean.
+
+  \item \ci{norm_num}: prove a numerical equality.
+
+  \item \ci{ring}: prove an equality by algebraic calculation.
+
+  \item \ci{ring_nf}: expand and collect the terms of an algebraic expression.
+
+  \item \ci{rw [h]}: rewrite using an equality.
+
+  \item \ci{rw [← h]}: use the equality in the reverse direction.
+
+  \item \ci{sorry}: temporarily leave a proof to be completed.
+
+  \item \ci{calc}: write out a sequence of calculations, justifying each step.
+
+  \item \ci{have}: state and prove an intermediate result.
+
+  \item \ci{def}: define a constant or a function.
+
+  \item \ci{unfold F}: unfold the definition of \ci{F}.
+
+  \item \ci{#check}: display the type of an expression.
+
+  \item \ci{#print}: display more information about a definition or theorem.
+\end{itemize}
+
+\end{document}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Section}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Section}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%---------------------------------------------------
+\subsection*{Subsection}
+
+%---------------------------------------------------
+\subsection*{Subsection}

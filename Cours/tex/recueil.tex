@@ -1,0 +1,59 @@
+% !TeX program = xelatex
+
+\documentclass[10pt,a4paper]{article}
+\usepackage{../../Technique/exo7lean}
+\usepackage{docmute}
+
+\newcommand{\recueilsoustitre}{}
+\newcommand{\subtitle}[1]{\renewcommand{\recueilsoustitre}{#1}}
+\title{Apprendre LEAN}
+\subtitle{\href{https://www.youtube.com/@ApprendreLEAN}{Consulter le cours sur YouTube}}
+\author{}
+\date{}
+\hypersetup{pdflang=fr,pdftitle={Apprendre LEAN},urlcolor=blue}
+
+\newcounter{cours}
+\renewcommand{\thesection}{\thecours.\arabic{section}}
+\renewcommand{\theHsection}{\thecours.\arabic{section}}
+\renewcommand{\theHexercice}{\thecours.\arabic{exercice}}
+\renewcommand{\theHtheoreme}{\thecours.\arabic{theoreme}}
+
+\makeatletter
+\let\l@cours\l@section
+\let\l@section\l@subsection
+\def\toclevel@cours{0}
+\makeatother
+\setcounter{tocdepth}{2}
+
+\let\titrecours\chapitre
+\renewcommand{\chapitre}[1]{%
+  \clearpage
+  \refstepcounter{cours}%
+  \setcounter{section}{0}%
+  \setcounter{exercice}{0}%
+  \setcounter{theoreme}{0}%
+  \addcontentsline{toc}{cours}{\protect\numberline{\thecours}#1}%
+  \titrecours{\thecours\quad #1}}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \maketitle
+  \begin{center}
+    \recueilsoustitre
+  \end{center}
+  \thispagestyle{empty}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\tableofcontents
+
+\let\sectioncours\section
+\RenewDocumentCommand{\section}{s o m}{%
+  \IfBooleanTF{#1}
+    {\sectioncours*{#3}\phantomsection\addcontentsline{toc}{section}{#3}}
+    {\IfNoValueTF{#2}{\sectioncours{#3}}{\sectioncours[#2]{#3}}}}
+
+\input{cours-01.tex}
+
+\end{document}
