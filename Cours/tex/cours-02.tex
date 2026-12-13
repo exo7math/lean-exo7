@@ -1,0 +1,570 @@
+% !TeX program = xelatex
+
+\documentclass[10pt,a4paper]{article}
+\usepackage{../../Technique/exo7lean}
+
+\hypersetup{pdflang=fr}
+
+\begin{document}
+
+\chapitre{Récurrence et sommes finies}
+
+\objectifs{Objectif. Écrire des preuves par récurrence et calculer des sommes.}
+
+\noindent\begin{tabular}{@{}lll@{}}
+Récurrence & \href{https://youtu.be/0GamATMJCPQ}{Vidéo Cours 02.1} & \href{https://youtu.be/0at9-DLSjO0}{Vidéo Atelier 02.1} \\
+\parbox[t]{0.35\linewidth}{Travailler sur le but et sur \mbox{les hypothèses}} & \href{https://youtu.be/g9C6NVrjfVA}{Vidéo Cours 02.2a} / \href{https://youtu.be/RWOVsWPkEPQ}{Vidéo Cours 02.2b} & \href{https://youtu.be/wY2UmaJ350I}{Vidéo Atelier 02.2} \\
+Appliquer des fonctions & \href{https://youtu.be/qQVGpTBuNbI}{Vidéo Cours 02.3} & \href{https://youtu.be/OGTH83_dVbM}{Vidéo Atelier 02.3} \\
+Suites définies par récurrence & \href{https://youtu.be/9oUAyKuDMBQ}{Vidéo Cours 02.4} & \href{https://youtu.be/T0neGKHBM7Y}{Vidéo Atelier 02.4} \\
+Calculs de sommes & \href{https://youtu.be/n5wlnKrUnJc}{Vidéo Cours 02.5} & \href{https://youtu.be/rqGLMlWQDGY}{Vidéo Atelier 02.5}
+\end{tabular}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Récurrence}
+
+%---------------------------------------------------
+\subsection*{Une preuve par récurrence}
+
+La tactique \defi{induction} permet d'écrire une preuve par récurrence.
+On retrouve en Lean les deux étapes d'une preuve par récurrence :
+\begin{itemize}
+  \item \ci{induction n with} annonce une récurrence sur $n$.
+
+  \item \ci{| zero =>} commence la preuve de l'\defi{initialisation}, c'est-à-dire la formule au rang $n=0$. C'est souvent très facile.
+
+  \item \ci{| succ n ih =>} commence la preuve de l'\defi{hérédité}. On suppose la formule vraie au rang $n$, et on doit la prouver au rang $n+1$.
+  La formule au rang $n$ est stockée dans l'\defi{hypothèse de récurrence} \ci{ih} (pour \emph{induction hypothesis}).
+\end{itemize}
+
+L'indentation délimite la preuve de chacun des deux cas.
+
+
+Commençons par une identité simple, valable pour tout réel $x$ et tout entier naturel $n$.
+\[
+  2^n \cdot x^n = (2x)^n.
+\]
+
+Voici une preuve par récurrence sur $n$ :
+
+\begin{codelean}
+theorem exemple1 (x : ℝ) (n : ℕ) :
+    2 ^ n * x ^ n = (2 * x) ^ n := by
+  -- preuve par récurrence sur n
+  induction n with
+  -- Cas n = 0
+  | zero =>
+    -- Il faut prouver la formule au rang n = 0
+    rw  [pow_zero, pow_zero, pow_zero, mul_one] -- oubliez ça pour l'instant
+  -- Cas n + 1, en supposant ih : vrai au rang n
+  | succ n ih =>
+    -- il faut prouver la formule au rang n + 1
+    -- ih est l'hypothèse de récurrence (la formule au rang n)
+    rw [pow_succ, pow_succ, pow_succ]
+    rw [← ih]
+    -- Réorganiser les produits
+    -- Oubliez ça pour l'instant
+    rw [mul_assoc (2 ^n), mul_assoc (2 ^n)]
+    rw [mul_comm 2, mul_comm 2 x , ← mul_assoc (x ^n)]
+\end{codelean}
+
+
+
+Remarque. Le but est ici de présenter la structure d'une preuve par récurrence. Cet énoncé est très simple et la seule instruction \ci{ring} aurait permis de conclure directement.
+
+On va maintenant détailler l'étape d'hérédité.
+
+
+%---------------------------------------------------
+\subsection*{L'étape d'hérédité}
+
+Pour le cas d'hérédité, regardez bien \emph{InfoView} en plaçant votre curseur juste après \ci{| succ n ih =>}.
+Une nouvelle hypothèse apparaît :
+
+\begin{codelean}
+ih : 2 ^ n * x ^ n = (2 * x) ^ n
+\end{codelean}
+
+Et le nouveau sous-but est de démontrer la formule au rang $n+1$ :
+
+\begin{codelean}
+⊢ 2 ^ (n + 1) * x ^ (n + 1) = (2 * x) ^ (n + 1)
+\end{codelean}
+
+La preuve consiste alors essentiellement à transformer $(2x)^{n+1}$ en $(2x)^n \cdot (2x)$ afin d'appliquer l'hypothèse de récurrence.
+On utilise le théorème \ci{pow_succ} :
+\[
+  a^{n+1} = a^n \cdot a.
+\]
+La ligne \ci{rw [pow_succ, pow_succ, pow_succ]} développe les trois puissances au rang $n+1$.
+Puis \ci{rw [← ih]} utilise l'hypothèse de récurrence.
+Les instructions finales justifient ce calcul évident pour un humain :
+\[
+  2^n \cdot 2 \cdot (x^ n \cdot x) = 2^n \cdot x^n \cdot (2 \cdot x)
+\]
+
+Pour une preuve par récurrence, vous devez donc prouver deux sous-buts : l'initialisation (le cas $n=0$) et l'hérédité (le passage de $n$ à $n+1$).
+
+%---------------------------------------------------
+\subsection*{Passer de naturels à réels}
+
+Pour \ci{n : ℕ} et \ci{x : ℝ}, on veut calculer \ci{n * x}.
+Lean doit considérer $n$ comme un réel et insère ici automatiquement une conversion.
+On peut rendre cette conversion explicite en écrivant \ci{(n : ℝ) * x}.
+
+Attention, $n$ reste un entier naturel ; seule sa valeur dans ce calcul est convertie en réel.
+Dans \ci{(Real.exp x) ^ n}, l'exposant reste dans $\N$.
+
+Au cours d'une récurrence, il faudra parfois convertir le successeur de $n$.
+La tactique \defi{push\_cast} permet de passer de la conversion de $n+1$ à la somme \ci{(n : ℝ) + 1}, pour poursuivre les calculs dans $\R$.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Travailler sur le but et sur les hypothèses}
+
+%---------------------------------------------------
+\subsection*{Préparer une réécriture}
+
+Lean est très rigide : pour que deux choses soient égales sans autre justification, il faut qu'elles soient identiques à ses yeux !
+Cela peut être pénible à l'usage.
+Par exemple, l'égalité
+\[
+  2 + (a \cdot 3 + c) = 3a + c + 2
+\]
+demande une justification.
+Bien sûr, on pourrait ici utiliser \ci{ring}, cependant c'est un outil puissant et, dans certaines situations, on ne pourra pas l'utiliser.
+
+Lean reconnaît directement certaines égalités très élémentaires ou issues des définitions : par exemple \ci{2 + 3 = 5} ou, pour \ci{n : ℕ}, \ci{n + 0 = n}, mais pas \ci{0 + n = n}.
+
+Il est donc important d'acquérir la compétence technique afin de passer outre ces difficultés.
+Voyez ces soucis comme votre Sudoku quotidien : c'est une petite énigme intellectuelle et, avec la pratique, vous aboutissez dans tous les cas.
+
+Voici des choses à toujours avoir en tête : \ci{a + b + c} signifie \ci{(a + b) + c}.
+Même si les parenthèses ne sont pas affichées, il faut les visualiser mentalement.
+Le théorème \ci{add_assoc} exprime l'associativité de l'addition.
+\[
+  (a+b)+c = a+(b+c).
+\]
+Ainsi, \ci{rw [add_assoc]} transforme \ci{(a + b) + c} en \ci{a + (b + c)}.
+En sens inverse, \ci{rw [← add_assoc]} transforme \ci{a + (b + c)} en \ci{(a + b) + c}.
+
+Autre exemple, la multiplication est commutative (théorème \ci{mul_comm}) :
+\[
+  a \cdot b = b \cdot a.
+\]
+
+Comment les utiliser ? Considérons le théorème :
+
+\begin{codelean}
+theorem exemple1 (a c : ℝ) :
+    (2 + a * 3) + c = (3 * a + c) + 2 := by
+\end{codelean}
+
+L'instruction \ci{rw [mul_comm a 3]} remplace \ci{a * 3} par \ci{3 * a} :
+
+\begin{codelean}
+⊢ (2 + 3 * a) + c = (3 * a + c) + 2
+\end{codelean}
+
+Avec \ci{rw [add_assoc]}, le membre de gauche devient :
+
+\begin{codelean}
+⊢ 2 + (3 * a + c) = (3 * a + c) + 2
+\end{codelean}
+
+Enfin, l'instruction \ci{rw [add_comm]} échange les deux termes de l'addition à gauche, qui devient ainsi identique au membre de droite :
+
+\begin{codelean}
+⊢ (3 * a + c) + 2 = (3 * a + c) + 2
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Réécritures ciblées}
+
+Prenons l'exemple de \ci{rw [mul_comm]}.
+S'il y a plusieurs occurrences identiques, elles sont toutes remplacées.
+S'il y a plusieurs occurrences non identiques (par exemple \ci{a * b + c * d}), seule la première est remplacée.
+
+On peut faire des substitutions ciblées :
+\begin{itemize}
+  \item En explicitant tous les arguments : \ci{rw [mul_comm a b]}.
+
+  \item À l'aide de \ci{_} qui agit comme un joker : \ci{rw [mul_comm _ b]} cherche à transformer \ci{x * b} en \ci{b * x}, pour le $b$ donné et le premier terme $x$ qui correspond.
+
+  \item En ne remplaçant que la $n$-ième occurrence correspondante : \ci{nth_rw 2 [mul_comm]} remplace \ci{x * y} par \ci{y * x} pour le second produit rencontré.
+\end{itemize}
+
+Voici un exemple avec le joker :
+
+\begin{codelean}
+theorem reecriture_ciblee (u v w : ℝ) :
+    (u + 1) * v + (u + 1) * w = (u + 1) * v + w * (u + 1) := by
+  rw [mul_comm _ w]
+\end{codelean}
+
+Et un exemple avec \defi{nth\_rw} :
+
+\begin{codelean}
+theorem deuxieme_occurrence (x y z : ℝ) :
+    x * y + x * (z + 1) = x * y + (z + 1) * x := by
+  nth_rw 2 [mul_comm]
+\end{codelean}
+
+Encore une fois, cela fait partie des difficultés techniques de Lean : il faut pouvoir passer ce cap sans se décourager.
+
+%---------------------------------------------------
+\subsection*{Modifier une hypothèse}
+
+Pour l'instant, on a travaillé sur le but, par exemple avec \ci{rw [h]}.
+Une autre démarche est de partir d'une hypothèse et de la transformer jusqu'à ce qu'elle coïncide avec le but.
+La commande \ci{rw [h2] at h1} réécrit l'hypothèse \ci{h1} avec l'égalité \ci{h2}.
+
+On peut aussi appliquer des tactiques à une hypothèse.
+Par exemple, \ci{ring_nf at h1} normalise l'écriture algébrique dans \ci{h1}.
+
+
+Si une de nos hypothèses \ci{h} est exactement le but souhaité, on écrit \defi{exact} \ci{h} pour conclure.
+
+\begin{codelean}
+theorem transformer_hypothese (x y z : ℝ)
+    (h1 : x + y ^ 2 = z ^ 3) (h2 : y = z ^ 2) :
+    x + z ^ 4 = z ^ 3 := by
+  rw [h2] at h1
+  ring_nf at h1
+  exact h1
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Comment trouver une preuve ?}
+
+Il n'y a pas de secret : Lean est là pour vérifier une preuve que vous lui donnez.
+Mais c'est à vous de lui fournir la preuve. Donc pas de méthode miracle.
+
+Voici quelques conseils pour trouver une preuve :
+\begin{enumerate}
+  \item Utiliser un papier et un crayon.
+  \item Êtes-vous sûr d'avoir bien compris les maths ?
+  \item Séparer le problème en plusieurs sous-problèmes à traiter un par un.
+\end{enumerate}
+
+Plus concrètement, avoir toujours en tête :
+\begin{itemize}
+  \item Quel est le but ? Vous pouvez modifier ce but.
+
+  \item Quelles sont mes hypothèses ? Vous pouvez modifier les hypothèses.
+
+  \item De quels résultats intermédiaires ai-je besoin ? Vous pouvez utiliser des théorèmes existants ou établir des résultats intermédiaires avec \ci{have h : ...}.
+\end{itemize}
+
+\begin{quote}
+\textbf{\emph{Chaque transformation doit rapprocher le but des hypothèses, ou les hypothèses du but.}}
+\end{quote}
+
+Pour les preuves plus compliquées, vous pouvez commencer par établir des théorèmes intermédiaires.
+Enfin, cela vaut le coup de passer du temps à surmonter la barre technique de l'apprentissage de Lean :
+\begin{itemize}
+  \item maîtriser l'éditeur,
+  \item savoir lire \emph{InfoView} (but, hypothèses, messages d'erreurs),
+  \item maîtriser la syntaxe de Lean,
+  \item savoir jongler entre les réécritures, par exemple $(a+b)+c = a+(b+c)$.
+\end{itemize}
+
+%---------------------------------------------------
+\subsection*{Mémento des lemmes élémentaires}
+
+Cette liste n'est pas à apprendre, il faut juste savoir qu'elle existe.
+Essayez de bien comprendre la logique du nommage, par exemple \ci{zero_mul} et \ci{mul_zero}.
+
+\textbf{Commutativité et associativité}
+\begin{itemize}
+  \item $a+b=b+a$ : \ci{add_comm}
+  \item $(a+b)+c=a+(b+c)$ : \ci{add_assoc}
+  \item $ab=ba$ : \ci{mul_comm}
+  \item $(ab)c=a(bc)$ : \ci{mul_assoc}
+\end{itemize}
+
+\textbf{Distributivité} (utiliser \ci{←} pour factoriser)
+\begin{itemize}
+  \item $a(b+c)=ab+ac$ : \ci{mul_add}
+  \item $(a+b)c=ac+bc$ : \ci{add_mul}
+\end{itemize}
+
+\textbf{Éléments neutres et produits par zéro}
+\begin{itemize}
+  \item $a+0=a$ : \ci{add_zero}
+  \item $0+a=a$ : \ci{zero_add}
+  \item $a \cdot 1=a$ : \ci{mul_one}
+  \item $1 \cdot a=a$ : \ci{one_mul}
+  \item $a \cdot 0=0$ : \ci{mul_zero}
+  \item $0 \cdot a=0$ : \ci{zero_mul}
+\end{itemize}
+
+\textbf{Puissances} ($n$ et $m$ sont des entiers naturels)
+\begin{itemize}
+  \item $a^0=1$ : \ci{pow_zero}
+  \item $a^1=a$ : \ci{pow_one}
+  \item $a^2=a \cdot a$ : \ci{pow_two}
+  \item $a^{n+1}=a^n \cdot a$ : \ci{pow_succ}
+  \item $a^{n+1}=a \cdot a^n$ : \ci{pow_succ'}
+  \item $a^{n+m}=a^n \cdot a^m$ : \ci{pow_add}
+  \item $a^{nm}=(a^n)^m$ : \ci{pow_mul}
+  \item $(ab)^n=a^n b^n$ : \ci{mul_pow}
+\end{itemize}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Appliquer des fonctions}
+
+%---------------------------------------------------
+\subsection*{Définition globale ou locale}
+
+On a déjà rencontré la définition d'une fonction avec \ci{def} :
+
+\begin{codelean}
+def f (x : ℝ) : ℝ := x ^ 2 + 1
+\end{codelean}
+
+C'est une \defi{définition globale} : elle reste valable dans la suite du fichier.
+Vous ne pouvez plus définir une autre fonction avec ce nom \ci{f}.
+
+Le mot-clé \defi{let} permet de donner une \defi{définition locale}, à l'intérieur d'une preuve :
+
+\begin{codelean}
+let f (x : ℝ) : ℝ := x ^ 2 + 1
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Appliquer une fonction avec congrArg}
+
+Pour $f$ une fonction, on a toujours : si $a=b$, alors $f(a)=f(b)$.
+Avec Lean, on utilise \defi{congrArg} :
+
+\begin{codelean}
+theorem appliquer_fonction (a b : ℝ) (h : a = b) :
+    a ^ 2 + 1 = b ^ 2 + 1 := by
+  have h1 : f a = f b := congrArg f h
+  unfold f at h1
+  exact h1
+\end{codelean}
+
+On applique ici la fonction $f(x)=x^2+1$ à l'égalité \ci{h}.
+Cela donne une nouvelle hypothèse \ci{h1 : f a = f b}.
+On développe ensuite la définition de $f$ avec \ci{unfold} dans \ci{h1} pour retrouver le but.
+
+L'écriture suivante est en fait beaucoup plus pratique :
+
+\begin{codelean}
+have h1 := congrArg f h
+\end{codelean}
+
+Lean détermine lui-même l'énoncé de \ci{h1}.
+
+
+Remarque.
+La tactique \defi{apply\_fun} permet aussi d'appliquer une fonction à une égalité.
+La commande \ci{apply_fun f at h} remplace l'hypothèse \ci{h} :
+
+\begin{codelean}
+theorem appliquer_fonction_hypothese (a b : ℝ) (h : a = b) :
+    a ^ 2 + 1 = b ^ 2 + 1 := by
+  apply_fun f at h
+  exact h
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Deux approches pour l'hérédité}
+
+Pour l'étape de l'hérédité dans une preuve par récurrence, il y a deux approches :
+\begin{itemize}
+  \item On part de ce qu'on veut montrer au rang $n+1$ et on essaie ensuite de faire apparaître l'hypothèse de récurrence au rang $n$. C'est souvent la meilleure technique.
+
+  \item On part de l'hypothèse de récurrence au rang $n$ et on essaie de la transformer petit à petit pour obtenir la bonne formule au rang $n+1$.
+\end{itemize}
+
+L'expérience permet de savoir quelle est la meilleure méthode selon la situation.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Suites définies par récurrence}
+
+%---------------------------------------------------
+\subsection*{Définir une suite}
+
+On définit une suite par récurrence en donnant son premier terme $u(0)$ et une relation de récurrence qui définit $u(n+1)$ en fonction de $u(n)$.
+Par exemple :
+\[
+  u(0)=1 \qquad \text{et} \qquad u(n+1)=u(n)+2n+1.
+\]
+
+\begin{codelean}
+def u : ℕ → ℝ
+  | 0 => 1
+  | n + 1 => u (n) + 2 * n + 1
+\end{codelean}
+
+Notez qu'une suite, c'est comme une fonction de $\N$ dans $\R$.
+À $0$ on associe $u(0)$, à $1$ on associe $u(1)$, etc.
+
+Pour développer la définition, on écrit \ci{unfold u} ou \ci{rw [u]}.
+En sens inverse, \ci{rw [← u]} peut par exemple remplacer \ci{1} par \ci{u 0}.
+
+%---------------------------------------------------
+\subsection*{Trouver une formule directe}
+
+On va ici trouver une formule directe pour calculer $u(n)$ :
+\[
+  u(n) = n^2 + 1.
+\]
+On la démontre par récurrence :
+
+\begin{codelean}
+theorem formule_suite (n : ℕ) :
+    u (n) = n ^ 2 + 1 := by
+  induction n with
+  | zero =>
+    unfold u -- on remplace u(0) par sa définition
+    norm_num
+  | succ n ih =>
+    unfold u -- on remplace u(n+1) par sa définition
+    rw [ih]
+    push_cast
+    ring
+\end{codelean}
+
+Dans le cas d'hérédité, on commence par remplacer $u(n+1)$ par sa définition.
+On utilise ensuite l'hypothèse de récurrence pour remplacer $u(n)$ par $n^2+1$.
+La tactique \ci{push_cast} permet de poursuivre le calcul dans $\R$, puis \ci{ring} termine la preuve.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Calculs de sommes}
+
+%---------------------------------------------------
+\subsection*{Somme finie}
+
+La somme
+\[
+  \sum_{k=0}^{n-1} f(k) = f(0)+f(1)+\cdots+f(n-1)
+\]
+s'écrit en Lean :
+
+\begin{codelean}
+∑ k ∈ Finset.range n, f k
+\end{codelean}
+
+% On active les notations de sommes et de produits avec :
+
+% \begin{codelean}
+% open scoped BigOperators
+% \end{codelean}
+
+\begin{itemize}
+  \item Le symbole de sommation \ci{∑} s'obtient par \ci{\sum}, et \ci{∈} par \ci{\in}.
+
+  \item \ci{Finset.range n} est l'ensemble des entiers $\{0,1,2,\ldots,n-1\}$. Attention, cela s'arrête à $n-1$, pas à $n$.
+
+  \item \ci{f k} désigne la valeur $f(k)$ d'une fonction appliquée en $k$.
+
+  \item Attention, la notation \ci{∑} commence par décrire les indices $k$, puis la formule à sommer.
+\end{itemize}
+
+%---------------------------------------------------
+\subsection*{Calculer une somme}
+
+Voici le calcul de $0^2+1^2+2^2+3^2$ :
+
+\begin{codelean}
+theorem somme_carres :
+    (∑ k ∈ Finset.range 4, (k ^ 2)) = 14 := by
+  norm_num
+\end{codelean}
+
+La commande \defi{\#eval} demande à Lean d'afficher la valeur dans les messages d'\emph{InfoView} :
+
+\begin{codelean}
+#eval (∑ k ∈ Finset.range 4, (k ^ 2))
+\end{codelean}
+
+L'indice $k$ est dans $\N$.
+Si on fait des calculs sur $\Z$, $\Q$ ou $\R$, il faut le préciser.
+Par exemple, pour calculer $1+\frac12+\frac13+\frac14$ :
+
+\begin{codelean}
+#eval (∑ k ∈ Finset.range 4, (1 / (k + 1) : ℚ))
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Passer d'une somme à la suivante}
+
+Il y a une identité évidente mais cruciale pour les preuves par récurrence : la somme des termes d'indices de $0$ à $n$ égale la somme des termes d'indices de $0$ à $n-1$ plus $f(n)$.
+Autrement dit :
+\[
+  \sum_{k=0}^{n} f(k) = \sum_{k=0}^{n-1} f(k) \ \ + \ \ f(n).
+\]
+C'est le théorème \ci{Finset.sum_range_succ} :
+
+\begin{codelean}
+theorem somme_successeur (f : ℕ → ℝ) (n : ℕ) :
+    (∑ k ∈ Finset.range (n + 1), f k) =
+    (∑ k ∈ Finset.range n, f k) + f n := by
+  rw [Finset.sum_range_succ]
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Exemple : Somme d'une constante}
+
+Si on ajoute $n$ fois la constante $c$, on obtient $nc$.
+Une somme vide (pour $n=0$) vaut par définition $0$.
+
+\begin{codelean}
+theorem somme_constante (c : ℝ) (n : ℕ) :
+    (∑ k ∈ Finset.range n, (c : ℝ)) = n * c := by
+  induction n with
+  | zero =>
+    norm_num
+  | succ n ih =>
+    rw [Finset.sum_range_succ]
+    rw [ih]
+    push_cast
+    ring
+\end{codelean}
+
+On utilise \ci{Finset.sum_range_succ} pour faire apparaître la somme au rang $n$ et lui appliquer l'hypothèse de récurrence.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Résumé}
+
+\begin{itemize}
+  \item \ci{induction n with} : commencer une preuve par récurrence sur $n$.
+
+  \item \ci{| zero =>} : prouver l'initialisation.
+
+  \item \ci{| succ n ih =>} : prouver l'hérédité avec l'hypothèse de récurrence \ci{ih}.
+
+  \item \ci{push_cast} : simplifier les conversions pour poursuivre les calculs.
+
+  \item \ci{rw [h2] at h1} : réécrire dans une hypothèse.
+
+  \item \ci{ring_nf at h1} : normaliser une expression algébrique dans une hypothèse.
+
+  \item \ci{exact h} : conclure lorsque l'hypothèse \ci{h} est exactement le but.
+
+  \item \ci{rw [mul_comm _ b]} : cibler une réécriture en précisant une partie des arguments.
+
+  \item \ci{nth_rw 2 [mul_comm]} : réécrire la deuxième occurrence correspondante.
+
+  \item \ci{let} : donner une définition locale dans une preuve.
+
+  \item \ci{have h1 := congrArg f h} : appliquer une fonction à une égalité et obtenir une nouvelle hypothèse.
+
+  \item \ci{apply_fun f at h} : appliquer une fonction à une égalité dans l'hypothèse \ci{h}.
+
+  \item \ci{unfold u} : développer la définition d'une suite.
+
+  \item \ci{#eval} : afficher la valeur d'une expression.
+
+  \item \ci{Finset.sum_range_succ} : séparer le dernier terme d'une somme.
+\end{itemize}
+
+\end{document}

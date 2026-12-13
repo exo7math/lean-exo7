@@ -19,6 +19,7 @@
 \RequirePackage{mathspec}
 \RequirePackage[x11names]{xcolor}
 \RequirePackage{parskip,microtype,needspace}
+\RequirePackage{graphicx}
 \RequirePackage{titlesec,fancyhdr}
 \RequirePackage{fvextra}
 \RequirePackage{amsthm}
@@ -152,3 +153,25 @@
 % ---------------------------------------------------------------------
 \RequirePackage{hyperref}
 \hypersetup{colorlinks=true,linkcolor=exo7chapitre,urlcolor=exo7chapitre}
+
+\newcommand{\couverture}[3][1]{%
+  \begin{titlepage}
+    \centering
+    \vspace*{\fill}
+    \scalebox{#1}{\includegraphics[width=.83\textwidth]{#2}}\par
+    \vspace{14mm}
+    \includegraphics[width=34mm]{#3}\par
+    \vspace{\fill}
+  \end{titlepage}}
+
+\newcommand{\pagetitre}[1]{%
+  \begin{titlepage}
+    \centering
+    \vspace*{\fill}
+    {\normalfont\bfseries\fontsize{28}{34}\selectfont\@title\par}
+    \vspace{6mm}
+    {\large\@author\par}
+    \vspace{14mm}
+    #1\par
+    \vspace{\fill}
+  \end{titlepage}}

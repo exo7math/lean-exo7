@@ -1,0 +1,555 @@
+% !TeX program = xelatex
+
+\documentclass[10pt,a4paper]{article}
+\usepackage{../../Technique/exo7lean}
+\setdefaultlanguage{english}
+
+\hypersetup{pdflang=en}
+
+\begin{document}
+
+\chapitre{Induction and Finite Sums}
+
+\objectifs{Objective. Write proofs by induction and calculate sums.}
+
+\href{https://www.youtube.com/@ApprendreLEAN}{Watch the course on YouTube} \textbf{(in French only)}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Induction}
+
+%---------------------------------------------------
+\subsection*{A proof by induction}
+
+The \defi{induction} tactic lets you write a proof by induction.
+Let us start with the following very simple identity, valid for every real number $x$ and every natural number $n$:
+\[
+  2^n \cdot x^n = (2x)^n.
+\]
+
+Here is a proof by induction on $n$:
+
+\begin{codelean}
+theorem example1 (x : ℝ) (n : ℕ) :
+    2 ^ n * x ^ n = (2 * x) ^ n := by
+  -- proof by induction on n
+  induction n with
+  -- case n = 0
+  | zero =>
+    -- we must prove the formula at n = 0
+    rw  [pow_zero, pow_zero, pow_zero, mul_one] -- ignore this for now
+  -- case n + 1, assuming ih: the formula holds at n
+  | succ n ih =>
+    -- we must prove the formula at n + 1
+    -- ih is the induction hypothesis (the formula at n)
+    rw [pow_succ, pow_succ, pow_succ]
+    rw [← ih]
+    -- Rearrange the products
+    -- Ignore this for now
+    rw [mul_assoc (2 ^n), mul_assoc (2 ^n)]
+    rw [mul_comm 2, mul_comm 2 x , ← mul_assoc (x ^n)]
+\end{codelean}
+
+We recognise the two steps of an induction proof:
+\begin{itemize}
+  \item \ci{induction n with} starts an induction on $n$.
+
+  \item \ci{| zero =>} starts the proof of the \defi{base case}, that is, the formula at $n=0$. This is often very easy.
+
+  \item \ci{| succ n ih =>} starts the proof of the \defi{inductive step}. We assume the formula holds at $n$ and must prove it at $n+1$.
+  The formula at $n$ is stored in the \defi{induction hypothesis} \ci{ih} (short for \emph{induction hypothesis}).
+\end{itemize}
+
+Indentation delimits the proof of each of the two cases.
+
+Remark. The aim here is to present the structure of an induction proof. This statement is very simple, and the single instruction \ci{ring} would have been enough to finish the proof directly.
+
+We will now examine the inductive step in detail.
+
+
+%---------------------------------------------------
+\subsection*{The inductive step}
+
+For the inductive step, look carefully at \emph{InfoView}, placing your cursor just after \ci{| succ n ih =>}.
+A new hypothesis appears:
+
+\begin{codelean}
+ih : 2 ^ n * x ^ n = (2 * x) ^ n
+\end{codelean}
+
+The new subgoal is to prove the formula at $n+1$:
+
+\begin{codelean}
+⊢ 2 ^ (n + 1) * x ^ (n + 1) = (2 * x) ^ (n + 1)
+\end{codelean}
+
+The proof then mainly consists of transforming $(2x)^{n+1}$ into $(2x)^n \cdot (2x)$ to apply the induction hypothesis.
+We use the theorem \ci{pow_succ}:
+\[
+  a^{n+1} = a^n \cdot a.
+\]
+The line \ci{rw [pow_succ, pow_succ, pow_succ]} expands the three powers with exponent $n+1$.
+Then \ci{rw [← ih]} uses the induction hypothesis.
+The final instructions justify this calculation, which is obvious to a human:
+\[
+  2^n \cdot 2 \cdot (x^ n \cdot x) = 2^n \cdot x^n \cdot (2 \cdot x)
+\]
+
+In an induction proof, you therefore need to prove two subgoals: the base case ($n=0$) and the inductive step (from $n$ to $n+1$).
+
+%---------------------------------------------------
+\subsection*{Going from natural numbers to real numbers}
+
+For \ci{n : ℕ} and \ci{x : ℝ}, we want to calculate \ci{n * x}.
+Lean needs to treat $n$ as a real number and automatically inserts a cast here.
+We can make this cast explicit by writing \ci{(n : ℝ) * x}.
+
+Note that $n$ remains a natural number; only its value in this calculation is cast to a real number.
+In \ci{(Real.exp x) ^ n}, the exponent remains in $\N$.
+
+During an induction proof, we will sometimes need to cast the successor of $n$.
+The \defi{push\_cast} tactic transforms the cast of $n+1$ into the sum \ci{(n : ℝ) + 1}, so that we can continue calculating in $\R$.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Working on the goal and hypotheses}
+
+%---------------------------------------------------
+\subsection*{Preparing a rewrite}
+
+Lean is very strict: for two things to be equal without further justification, they need to be identical in its eyes!
+This can be frustrating in practice.
+For example, the equality
+\[
+  2 + (a \cdot 3 + c) = 3a + c + 2
+\]
+requires a justification.
+Of course, we could use \ci{ring} here, but it is a powerful tool and, in some situations, we will not be able to use it.
+
+Lean directly recognises certain very elementary equalities or equalities that follow from definitions: for example, \ci{2 + 3 = 5} or, for \ci{n : ℕ}, \ci{n + 0 = n}, but not \ci{0 + n = n}.
+
+It is therefore important to develop the technical skills needed to overcome these difficulties.
+Think of these challenges as your daily Sudoku: a small intellectual puzzle that, with practice, you will solve each time.
+
+Here is something to keep in mind: \ci{a + b + c} means \ci{(a + b) + c}.
+Even when the parentheses are not displayed, you need to picture them mentally.
+Associativity of addition is expressed by a theorem that you can use with \ci{rw}, forwards or backwards (with \ci{←}):
+\[
+  (a+b)+c = a+(b+c).
+\]
+Another example: multiplication is commutative (theorem \ci{mul_comm}):
+\[
+  a \cdot b = b \cdot a.
+\]
+
+How do we use these theorems? Consider the goal:
+
+\begin{codelean}
+⊢ 2 + (a * 3 + c) = 3 * a + c + 2
+\end{codelean}
+
+The instruction \ci{rw [mul_comm a 3]} changes the goal to:
+
+\begin{codelean}
+⊢ 2 + (3 * a + c) = 3 * a + c + 2
+\end{codelean}
+
+The command \ci{rw [mul_comm]} also works, since \ci{a * 3} is the first multiplication found.
+If we then use \ci{rw [← add_assoc]}, the goal becomes:
+
+\begin{codelean}
+⊢ (2 + 3 * a) + c = 3 * a + c + 2
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Targeted rewrites}
+
+Consider the example \ci{rw [mul_comm]}.
+If there are several identical occurrences, they are all replaced.
+If there are several different occurrences (for example \ci{a * b + c * d}), only the first is replaced.
+
+We can perform targeted rewrites:
+\begin{itemize}
+  \item By specifying all the arguments: \ci{rw [mul_comm a b]}.
+
+  \item Using \ci{_} as a wildcard: \ci{rw [mul_comm _ b]} tries to transform \ci{x * b} into \ci{b * x}, for the given $b$ and the first matching term $x$.
+
+  \item By replacing only the $n$th matching occurrence: \ci{nth_rw 2 [mul_comm]} replaces \ci{x * y} with \ci{y * x} for the second product encountered.
+\end{itemize}
+
+Here is an example using the wildcard:
+
+\begin{codelean}
+theorem targeted_rewrite (u v w : ℝ) :
+    (u + 1) * v + (u + 1) * w = (u + 1) * v + w * (u + 1) := by
+  rw [mul_comm _ w]
+\end{codelean}
+
+And an example with \defi{nth\_rw}:
+
+\begin{codelean}
+theorem second_occurrence (x y z : ℝ) :
+    x * y + x * (z + 1) = x * y + (z + 1) * x := by
+  nth_rw 2 [mul_comm]
+\end{codelean}
+
+Once again, this is one of Lean's technical challenges: you need to get past it without getting discouraged.
+
+%---------------------------------------------------
+\subsection*{Modifying a hypothesis}
+
+So far, we have worked on the goal, for example with \ci{rw [h]}.
+Another approach is to start from a hypothesis and transform it until it matches the goal.
+The command \ci{rw [h2] at h1} lets you work on the hypothesis \ci{h1}: this changes only \ci{h1}, leaving the goal unchanged.
+
+We can also apply tactics to a hypothesis.
+For example, \ci{ring_nf at h1} normalises the algebraic expression in \ci{h1}.
+
+
+If one of our hypotheses \ci{h} matches the goal exactly, write \defi{exact} \ci{h} to finish.
+
+\begin{codelean}
+theorem transform_hypothesis (x y z : ℝ)
+    (h1 : x + y ^ 2 = z ^ 3) (h2 : y = z ^ 2) :
+    x + z ^ 4 = z ^ 3 := by
+  rw [h2] at h1
+  ring_nf at h1
+  exact h1
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{How do we find a proof?}
+
+There is no secret: Lean is there to check a proof that you give it.
+But you have to provide the proof yourself. So there is no magic method.
+
+Here are some tips for finding a proof:
+\begin{enumerate}
+  \item Use pencil and paper.
+  \item Are you sure you have understood the mathematics?
+  \item Split the problem into subproblems to tackle one at a time.
+\end{enumerate}
+
+More concretely, always keep these questions in mind:
+\begin{itemize}
+  \item What is the goal? You can modify the goal.
+
+  \item What are my hypotheses? You can modify the hypotheses.
+
+  \item Which intermediate results do I need? You can use existing theorems or establish intermediate results with \ci{have h : ...}.
+\end{itemize}
+
+\begin{quote}
+\textbf{\emph{Each transformation should bring the goal closer to the hypotheses, or the hypotheses closer to the goal.}}
+\end{quote}
+
+For more complicated proofs, you can start by proving intermediate theorems.
+Finally, it is worth spending time overcoming the technical hurdles involved in learning Lean:
+\begin{itemize}
+  \item learn to use the editor,
+  \item learn to read \emph{InfoView} (goal, hypotheses, error messages),
+  \item master Lean's syntax,
+  \item learn to handle rewrites, for example $(a+b)+c = a+(b+c)$.
+\end{itemize}
+
+%---------------------------------------------------
+\subsection*{Elementary lemmas: quick reference}
+
+You do not need to memorise this list, just know that it exists.
+Try to understand the logic behind the names, for example \ci{zero_mul} and \ci{mul_zero}.
+
+\textbf{Commutativity and associativity}
+\begin{itemize}
+  \item $a+b=b+a$ : \ci{add_comm}
+  \item $(a+b)+c=a+(b+c)$ : \ci{add_assoc}
+  \item $a+(b+c)=b+(a+c)$ : \ci{add_left_comm}
+  \item $ab=ba$ : \ci{mul_comm}
+  \item $(ab)c=a(bc)$ : \ci{mul_assoc}
+  \item $a(bc)=b(ac)$ : \ci{mul_left_comm}
+\end{itemize}
+
+\textbf{Distributivity} (use \ci{←} to factorise)
+\begin{itemize}
+  \item $a(b+c)=ab+ac$ : \ci{mul_add}
+  \item $(a+b)c=ac+bc$ : \ci{add_mul}
+\end{itemize}
+
+\textbf{Identity elements and multiplication by zero}
+\begin{itemize}
+  \item $a+0=a$ : \ci{add_zero}
+  \item $0+a=a$ : \ci{zero_add}
+  \item $a \cdot 1=a$ : \ci{mul_one}
+  \item $1 \cdot a=a$ : \ci{one_mul}
+  \item $a \cdot 0=0$ : \ci{mul_zero}
+  \item $0 \cdot a=0$ : \ci{zero_mul}
+\end{itemize}
+
+\textbf{Powers} ($n$ and $m$ are natural numbers)
+\begin{itemize}
+  \item $a^0=1$ : \ci{pow_zero}
+  \item $a^1=a$ : \ci{pow_one}
+  \item $a^2=a \cdot a$ : \ci{pow_two}
+  \item $a^{n+1}=a^n \cdot a$ : \ci{pow_succ}
+  \item $a^{n+1}=a \cdot a^n$ : \ci{pow_succ'}
+  \item $a^{n+m}=a^n \cdot a^m$ : \ci{pow_add}
+  \item $a^{nm}=(a^n)^m$ : \ci{pow_mul}
+  \item $(ab)^n=a^n b^n$ : \ci{mul_pow}
+\end{itemize}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Applying functions}
+
+%---------------------------------------------------
+\subsection*{Global or local definitions}
+
+We have already seen how to define a function with \ci{def}:
+
+\begin{codelean}
+def f (x : ℝ) : ℝ := x ^ 2 + 1
+\end{codelean}
+
+This is a \defi{global definition}: it remains available throughout the rest of the file.
+You cannot then define another function with the same name \ci{f}.
+
+The keyword \defi{let} lets you give a \defi{local definition}, inside a proof:
+
+\begin{codelean}
+let f (x : ℝ) : ℝ := x ^ 2 + 1
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Applying a function with congrArg}
+
+For any function $f$, we always have: if $a=b$, then $f(a)=f(b)$.
+In Lean, we use \defi{congrArg}:
+
+\begin{codelean}
+theorem apply_function (a b : ℝ) (h : a = b) :
+    a ^ 2 + 1 = b ^ 2 + 1 := by
+  have h1 : f a = f b := congrArg f h
+  unfold f at h1
+  exact h1
+\end{codelean}
+
+Here we apply the function $f(x)=x^2+1$ to the equality \ci{h}.
+This gives a new hypothesis \ci{h1 : f a = f b}.
+We then unfold the definition of $f$ with \ci{unfold} in \ci{h1} to obtain the goal.
+
+The following notation is actually much more convenient:
+
+\begin{codelean}
+have h1 := congrArg f h
+\end{codelean}
+
+Lean infers the statement of \ci{h1} itself.
+
+
+Remark.
+The \defi{apply\_fun} tactic also lets you apply a function to an equality.
+The command \ci{apply_fun f at h} replaces the hypothesis \ci{h}:
+
+\begin{codelean}
+theorem apply_function_hypothesis (a b : ℝ) (h : a = b) :
+    a ^ 2 + 1 = b ^ 2 + 1 := by
+  apply_fun f at h
+  exact h
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Two approaches to the inductive step}
+
+There are two approaches to the inductive step in an induction proof:
+\begin{itemize}
+  \item Start from what we want to prove at $n+1$ and then try to bring in the induction hypothesis at $n$. This is often the best approach.
+
+  \item Start from the induction hypothesis at $n$ and try to transform it step by step to obtain the required formula at $n+1$.
+\end{itemize}
+
+Experience helps you decide which method works best in each situation.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Recursively defined sequences}
+
+%---------------------------------------------------
+\subsection*{Defining a sequence}
+
+A sequence is defined recursively by giving its first term $u(0)$ and a recurrence relation defining $u(n+1)$ in terms of $u(n)$.
+For example:
+\[
+  u(0)=1 \qquad \text{and} \qquad u(n+1)=u(n)+2n+1.
+\]
+
+\begin{codelean}
+def u : ℕ → ℝ
+  | 0 => 1
+  | n + 1 => u (n) + 2 * n + 1
+\end{codelean}
+
+Note that a sequence is like a function from $\N$ to $\R$.
+It maps $0$ to $u(0)$, $1$ to $u(1)$, and so on.
+
+To unfold the definition, write \ci{unfold u} or \ci{rw [u]}.
+The reverse operation would be \ci{rw [← u]}.
+
+%---------------------------------------------------
+\subsection*{Finding a closed formula}
+
+Here we can find a closed formula for $u(n)$:
+\[
+  u(n) = n^2 + 1.
+\]
+We prove it by induction:
+
+\begin{codelean}
+theorem sequence_formula (n : ℕ) :
+    u (n) = n ^ 2 + 1 := by
+  induction n with
+  | zero =>
+    unfold u -- replace u(0) with its definition
+    norm_num
+  | succ n ih =>
+    unfold u -- replace u(n+1) with its definition
+    rw [ih]
+    push_cast
+    ring
+\end{codelean}
+
+In the inductive step, we start by replacing $u(n+1)$ with its definition.
+We then use the induction hypothesis to replace $u(n)$ with $n^2+1$.
+The \ci{push_cast} tactic lets us continue calculating in $\R$, then \ci{ring} finishes the proof.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Calculating sums}
+
+%---------------------------------------------------
+\subsection*{Finite sums}
+
+The sum
+\[
+  \sum_{k=0}^{n-1} f(k) = f(0)+f(1)+\cdots+f(n-1)
+\]
+is written in Lean as:
+
+\begin{codelean}
+∑ k ∈ Finset.range n, f k
+\end{codelean}
+
+We enable the sum and product notation with:
+
+\begin{codelean}
+open scoped BigOperators
+\end{codelean}
+
+\begin{itemize}
+  \item Type \ci{\sum} to obtain the summation symbol \ci{∑}, and \ci{\in} to obtain \ci{∈}.
+
+  \item \ci{Finset.range n} is the set of integers $\{0,1,2,\ldots,n-1\}$. Note that it stops at $n-1$, rather than $n$.
+
+  \item \ci{f k} denotes the value $f(k)$ of a function applied to $k$.
+
+  \item Note that the notation \ci{∑} first specifies the indices $k$, then the expression to sum.
+\end{itemize}
+
+%---------------------------------------------------
+\subsection*{Calculating a sum}
+
+Here is the calculation of $0^2+1^2+2^2+3^2$:
+
+\begin{codelean}
+theorem sum_squares :
+    (∑ k ∈ Finset.range 4, (k ^ 2)) = 14 := by
+  norm_num
+\end{codelean}
+
+The command \defi{\#eval} asks Lean to display the value in \emph{InfoView}'s messages:
+
+\begin{codelean}
+#eval (∑ k ∈ Finset.range 4, (k ^ 2))
+\end{codelean}
+
+The index $k$ is in $\N$.
+If we calculate in $\Z$, $\Q$ or $\R$, we need to specify this.
+For example, to calculate $1+\frac12+\frac13+\frac14$:
+
+\begin{codelean}
+#eval (∑ k ∈ Finset.range 4, (1 / (k + 1) : ℚ))
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Going from one sum to the next}
+
+There is an obvious but crucial identity for induction proofs: the sum of the terms with indices from $0$ to $n$ equals the sum of the terms with indices from $0$ to $n-1$ plus $f(n)$.
+In other words:
+\[
+  \sum_{k=0}^{n} f(k) = \sum_{k=0}^{n-1} f(k) + f(n).
+\]
+This is the theorem \ci{Finset.sum_range_succ}:
+
+\begin{codelean}
+theorem sum_successor (f : ℕ → ℝ) (n : ℕ) :
+    (∑ k ∈ Finset.range (n + 1), f k) =
+    (∑ k ∈ Finset.range n, f k) + f n := by
+  rw [Finset.sum_range_succ]
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Example: Sum of a constant}
+
+If we add the constant $c$ a total of $n$ times, we obtain $nc$.
+An empty sum (when $n=0$) is $0$ by definition.
+
+\begin{codelean}
+theorem sum_constant (c : ℝ) (n : ℕ) :
+    (∑ k ∈ Finset.range n, (c : ℝ)) = n * c := by
+  induction n with
+  | zero =>
+    norm_num
+  | succ n ih =>
+    rw [Finset.sum_range_succ]
+    rw [ih]
+    push_cast
+    ring
+\end{codelean}
+
+We use \ci{Finset.sum_range_succ} to bring out the sum at $n$ and apply the induction hypothesis to it.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Summary}
+
+\begin{itemize}
+  \item \ci{induction n with}: start a proof by induction on $n$.
+
+  \item \ci{| zero =>}: prove the base case.
+
+  \item \ci{| succ n ih =>}: prove the inductive step using the induction hypothesis \ci{ih}.
+
+  \item \ci{push_cast}: simplify casts to continue calculating.
+
+  \item \ci{rw [h2] at h1}: rewrite in a hypothesis.
+
+  \item \ci{ring_nf at h1}: normalise an algebraic expression in a hypothesis.
+
+  \item \ci{exact h}: finish when the hypothesis \ci{h} matches the goal exactly.
+
+  \item \ci{rw [mul_comm _ b]}: target a rewrite by specifying some of the arguments.
+
+  \item \ci{nth_rw 2 [mul_comm]}: rewrite the second matching occurrence.
+
+  \item \ci{let}: give a local definition inside a proof.
+
+  \item \ci{have h1 := congrArg f h}: apply a function to an equality and obtain a new hypothesis.
+
+  \item \ci{apply_fun f at h}: apply a function to an equality in the hypothesis \ci{h}.
+
+  \item \ci{unfold u}: unfold the definition of a sequence.
+
+  \item \ci{#eval}: display the value of an expression.
+
+  \item \ci{Finset.sum_range_succ}: separate the last term of a sum.
+\end{itemize}
+
+\end{document}

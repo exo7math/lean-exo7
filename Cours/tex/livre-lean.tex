@@ -3,15 +3,14 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage{../../Technique/exo7lean}
 \usepackage{docmute}
-\setdefaultlanguage{english}
 
 \newcommand{\recueilsoustitre}{}
 \newcommand{\subtitle}[1]{\renewcommand{\recueilsoustitre}{#1}}
 \title{Apprendre LEAN}
-\subtitle{\href{https://exo7math.github.io/lean-exo7/index-en.html}{Find all the workshops online}\\\href{https://www.youtube.com/@ApprendreLEAN}{Watch the course on YouTube}}
-\author{}
+\subtitle{\href{https://exo7math.github.io/lean-exo7/}{Retrouver tous les ateliers en ligne}\\\href{https://www.youtube.com/@ApprendreLEAN}{Consulter le cours sur YouTube}}
+\author{Arnaud Bodin}
 \date{}
-\hypersetup{pdflang=en,pdftitle={Apprendre LEAN},urlcolor=blue}
+\hypersetup{pdflang=fr,pdftitle={Apprendre LEAN},pdfauthor={Arnaud Bodin},urlcolor=blue}
 
 \newcounter{cours}
 \renewcommand{\thesection}{\thecours.\arabic{section}}
@@ -39,13 +38,8 @@
 \begin{document}
 
 \hypersetup{pageanchor=false}
-\begin{titlepage}
-  \maketitle
-  \begin{center}
-    \recueilsoustitre
-  \end{center}
-  \thispagestyle{empty}
-\end{titlepage}
+\couverture[0.6]{../../Technique/logo-apprendre-lean.png}{../../Technique/logo-lean.png}
+\pagetitre{\recueilsoustitre}
 \hypersetup{pageanchor=true}
 \tableofcontents
 
@@ -55,6 +49,8 @@
     {\sectioncours*{#3}\phantomsection\addcontentsline{toc}{section}{#3}}
     {\IfNoValueTF{#2}{\sectioncours{#3}}{\sectioncours[#2]{#3}}}}
 
-\input{lecture-01.tex}
+\input{cours-01.tex}
+
+\input{cours-02.tex}
 
 \end{document}
