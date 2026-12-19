@@ -1,0 +1,539 @@
+% !TeX program = xelatex
+
+\documentclass[10pt,a4paper]{article}
+\usepackage{../../Technique/exo7lean}
+
+\hypersetup{pdflang=fr}
+
+\begin{document}
+
+\chapitre{Logique I}
+
+\objectifs{Objectif. Utiliser et démontrer des implications, des équivalences,
+des « et » et des « ou ».}
+
+\noindent\begin{tabular}{@{}ll@{}}
+Utiliser une implication & \href{https://youtu.be/dHg_5DO4jvQ}{Vidéo Cours 03.1} \\
+Inégalités & \href{https://youtu.be/5xPTR3Nn77c}{Vidéo Cours 03.2} \\
+Le « et » logique & \href{https://youtu.be/OnvIeNqJ11Q}{Vidéo Cours 03.3} \\
+Le « ou » logique & \href{https://youtu.be/WZToIKSz0HQ}{Vidéo Cours 03.4} \\
+Démontrer une implication & \href{https://youtu.be/EZvrh5daEvk}{Vidéo Cours 03.5}
+\end{tabular}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Utiliser une implication}
+
+%---------------------------------------------------
+\subsection*{Assertions et preuves}
+
+En logique classique, on considère deux valeurs de vérité : Vrai ou Faux.
+Une \defi{assertion} est une phrase mathématique qui prend la valeur Vrai ou Faux.
+Par exemple :
+\begin{itemize}
+  \item « $2+2=4$ » prend la valeur Vrai.
+  \item « $2\times 3=7$ » prend la valeur Faux.
+  \item « $n>5$ », pour $n$ donné, prend la valeur Vrai ou Faux selon $n$.
+\end{itemize}
+
+Le type Lean d'une assertion est \ci{Prop}, pour \emph{proposition} en anglais.
+Il faut distinguer une assertion et sa preuve :
+\begin{itemize}
+  \item \ci{P : Prop} désigne une assertion.
+  \item \ci{hP : P} désigne une preuve de cette assertion.
+\end{itemize}
+Déclarer une assertion ne signifie pas disposer de sa preuve.
+
+%---------------------------------------------------
+\subsection*{Implication et modus ponens}
+
+Si $P$ et $Q$ sont deux assertions, l'\defi{implication}
+\[
+  P \to Q
+\]
+se lit « $P$ implique $Q$ » ou « si $P$, alors $Q$ ».
+La flèche \ci{→} s'obtient avec \ci{\imp}, \ci{\r} ou \ci{\to}.
+
+La règle d'utilisation d'une implication s'appelle le \defi{modus ponens} :\\
+\centerline{
+si $P$ est Vrai et si $P\to Q$, alors $Q$ est Vrai.
+}
+
+Notez que l'implication seule ne suffit pas à prouver $Q$.
+Nous allons d'abord utiliser des implications déjà connues.
+Nous apprendrons plus tard à en démontrer.
+
+\begin{codelean}
+theorem utiliser_implication (x : ℝ) (f : ℝ → ℝ) (hx : x > 0) (h : x > 0 → f x > 0) :
+    f x > 0 := by
+  apply h
+  exact hx
+\end{codelean}
+
+Le but est \ci{f x > 0}.
+Après \ci{apply h}, il reste à prouver \ci{x > 0}.
+C'est exactement l'hypothèse \ci{hx}, on conclut avec \ci{exact hx}.
+
+Avec \ci{apply}, on raisonne à partir du but.
+Avec \ci{h : P → Q} et un but \ci{Q},
+\ci{apply h} remplace le but par \ci{P}.
+Il suffit alors de prouver $P$ pour avoir prouvé $Q$.
+
+Le même raisonnement avec des assertions quelconques :
+
+\begin{codelean}
+theorem modus_ponens (P Q : Prop) (hP : P) (hPQ : P → Q) :
+    Q := by
+  apply hPQ
+  exact hP
+\end{codelean}
+
+Remarque. La flèche de \ci{ℝ → ℝ} décrit une fonction,
+tandis que celle de \ci{P → Q} exprime ici une implication.
+
+%---------------------------------------------------
+\subsection*{Une implication fournie par un théorème}
+
+On utilise aussi les implications fournies par des théorèmes.
+Comme pour une hypothèse, on écrit \ci{apply} suivi du nom du théorème.
+Admettons le résultat suivant :
+
+\begin{codelean}
+theorem monimplication (t : ℝ) :
+    t > 4 → Real.sqrt t > 2 := by
+  sorry  -- preuve admise ici
+\end{codelean}
+
+Utilisons ce théorème pour minorer une racine carrée :
+
+\begin{codelean}
+theorem utiliser_theoreme (x : ℝ) (hx : x > 4) :
+    x + Real.sqrt x + 1 > 7 := by
+  have h : Real.sqrt x > 2 := by
+    apply monimplication x
+    exact hx
+  linarith
+\end{codelean}
+
+Après \ci{apply monimplication x}, il reste à prouver \ci{x > 4}.
+C'est l'hypothèse \ci{hx}.
+On termine le calcul avec \ci{linarith}, que l'on verra dans la section suivante.
+
+%---------------------------------------------------
+\subsection*{Utiliser une équivalence}
+
+L'\defi{équivalence} $P\leftrightarrow Q$ signifie à la fois
+$P\to Q$ et $Q\to P$.
+On dit « $P$ si et seulement si $Q$ », abrégé « ssi ».
+En anglais : \emph{if and only if}, abrégé \emph{iff}.
+Le symbole \ci{↔} s'obtient avec \ci{\iff}.
+
+Avec \ci{h : P ↔ Q}, on dispose des deux implications :
+\begin{itemize}
+  \item \ci{h.mp : P → Q} : le sens direct, pour \emph{modus ponens}.
+  \item \ci{h.mpr : Q → P} : le sens réciproque, pour \emph{modus ponens reverse}.
+\end{itemize}
+
+\begin{codelean}
+theorem sens_direct (P Q : Prop) (h : P ↔ Q) :
+    P → Q := by
+  exact h.mp
+\end{codelean}
+
+\begin{codelean}
+theorem sens_reciproque (P Q : Prop) (h : P ↔ Q) :
+    Q → P := by
+  exact h.mpr
+\end{codelean}
+
+Comment choisir le bon sens ? Regardez le but :
+\begin{itemize}
+  \item Pour prouver \ci{Q}, on utilise \ci{apply h.mp}.
+  Le nouveau but est \ci{P}.
+  \item Pour prouver \ci{P}, on utilise \ci{apply h.mpr}.
+  Le nouveau but est \ci{Q}.
+\end{itemize}
+On utilise la flèche qui va vers le but.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Inégalités}
+
+%---------------------------------------------------
+\subsection*{Écrire et démontrer une inégalité}
+
+Voici les notations des inégalités en Lean :
+\begin{itemize}
+  \item \ci{x ≤ y} : inégalité large. \ci{≤} s'obtient avec \ci{\le}.
+  \item \ci{x < y} : inégalité stricte.
+  \item \ci{x ≥ y} : équivaut à \ci{y ≤ x}. \ci{≥} s'obtient avec \ci{\ge}.
+  \item \ci{x > y} : équivaut à \ci{y < x}.
+\end{itemize}
+
+Comme les égalités, les inégalités doivent être justifiées par une preuve.
+Pour les inégalités numériques, on utilise \ci{norm_num} :
+
+\begin{codelean}
+theorem inegalite_numerique :
+    2 + (1 : ℚ) / 3 ≥ 3 / 2 := by
+  norm_num
+\end{codelean}
+
+La tactique \defi{linarith} utilise les hypothèses pour faire des calculs linéaires
+sur les égalités et les inégalités :
+
+\begin{codelean}
+theorem inegalite_lineaire (x y : ℝ) (h : 2 * x < y) :
+    4 * x + 1 < 2 * y + 1 := by
+  linarith
+\end{codelean}
+
+La variante \defi{nlinarith} traite aussi certains calculs non linéaires,
+par exemple avec des carrés ou des produits :
+
+\begin{codelean}
+theorem inegalite_carre (u : ℝ) (h : u ≥ 2) :
+    u ^ 2 ≥ 4 := by
+  nlinarith
+\end{codelean}
+
+La tactique \defi{positivity} prouve qu'une expression est positive ou nulle,
+ou strictement positive :
+
+\begin{codelean}
+theorem somme_carres_positive (x y : ℝ) :
+    x ^ 2 + y ^ 2 ≥ 0 := by
+  positivity
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Guider les calculs}
+
+Il faut parfois aider Lean en lui indiquant quels théorèmes utiliser.
+Par exemple, on lui indique d'utiliser $\sin^2(x)+\cos^2(x)=1$ (\ci{Real.sin_sq_add_cos_sq}) :
+
+\begin{codelean}
+theorem identite_trigonometrique (x : ℝ) :
+    2 * (Real.cos x) ^ 2 - 1 =
+      1 - 2 * (Real.sin x) ^ 2 := by
+  linarith [Real.sin_sq_add_cos_sq x]
+\end{codelean}
+
+\ci{linarith} et \ci{nlinarith} traitent les égalités et les inégalités simples.
+
+Il faut parfois construire des inégalités intermédiaires avec \ci{have}.
+Montrons par exemple $1-x^2\leq 1+\exp(x)$ :
+
+\begin{codelean}
+theorem majoration (x : ℝ) :
+    1 - x ^ 2 ≤ 1 + Real.exp x := by
+  have h1 : 0 ≤ x ^ 2 := by
+    exact sq_nonneg x
+  have h2 : 1 - x ^ 2 ≤ 1 := by
+    linarith
+  have h3 : 0 < Real.exp x := by
+    exact Real.exp_pos x
+  have h4 : 1 ≤ 1 + Real.exp x := by
+    linarith
+  linarith
+\end{codelean}
+
+On majore d'abord $1-x^2$ par $1$, puis on minore $1+\exp(x)$ par $1$.
+\ci{linarith} peut alors conclure.
+Cette majoration permet aussi de montrer
+$\frac{1-x^2}{1+\exp(x)}\leq 1$, car le dénominateur est strictement positif.
+
+%---------------------------------------------------
+\subsection*{Théorèmes élémentaires}
+
+On peut aussi manipuler les inégalités avec des théorèmes élémentaires.
+Pour des réels $a$, $b$, $c$ et $d$ :
+\begin{itemize}
+  \item Réflexivité : $a\leq a$, par \ci{le_refl a}.
+  \item Transitivité : si $a\leq b$ et $b\leq c$, alors $a\leq c$, par \ci{le_trans}.
+  \item Antisymétrie : si $a\leq b$ et $b\leq a$, alors $a=b$, par \ci{le_antisymm}.
+  \item Addition : si $a\leq b$ et $c\leq d$, alors $a+c\leq b+d$, par \ci{add_le_add}.
+  \item Multiplication : si $a\leq b$ et $0\leq c$, alors $ca\leq cb$, par \ci{mul_le_mul_of_nonneg_left}.
+  \item Carré : $0\leq a^2$, par \ci{sq_nonneg a}.
+  \item Signe d'une différence : $0\leq a-b\leftrightarrow b\leq a$, par \ci{sub_nonneg}.
+\end{itemize}
+
+
+Voici un exemple :
+\begin{codelean}
+theorem inegalite_elementaire (a b : ℝ) (ha : a ≥ 0) (hab : a ≤ b) :
+    b ^ 2 - a * b ≥ 0 := by
+  rw [mul_comm, pow_two]
+  apply sub_nonneg.mpr
+  have hb : b ≥ 0 := by
+    exact le_trans ha hab
+  exact mul_le_mul_of_nonneg_left hab hb
+\end{codelean}
+
+On ramène le but à $ba\leq bb$.
+On montre que $b$ est positif ou nul, puis on multiplie $a\leq b$ par $b$.
+
+Dans la suite du cours, on s'autorisera à utiliser \ci{linarith},
+\ci{nlinarith} et \ci{positivity} pour aller plus vite.
+Pensez à préciser le type des nombres lorsque c'est nécessaire,
+par exemple \ci{have h : (0 : ℝ) ≤ 2 := by norm_num}.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Le « et » logique}
+
+%---------------------------------------------------
+\subsection*{Utiliser un « et »}
+
+Si $P$ et $Q$ sont deux assertions, l'assertion « $P$ et $Q$ »
+prend la valeur Vrai exactement lorsque $P$ est Vrai et $Q$ est Vrai.
+On la note $P\land Q$.
+En Lean, le symbole \ci{∧} s'obtient avec \ci{\and}.
+
+Avec \ci{h : P ∧ Q}, on dispose d'une preuve de $P$ dans \ci{h.1}
+et d'une preuve de $Q$ dans \ci{h.2}.
+On peut les récupérer simultanément avec \ci{obtain ⟨hP, hQ⟩ := h} :
+
+\begin{codelean}
+theorem utiliser_et (x y : ℝ) (h : (x = 2) ∧ (3 * x + 2 * y = 1)) :
+    y = -5 / 2 := by
+  -- on récupère les deux côtés du "et"
+  obtain ⟨hP, hQ⟩ := h
+  -- on utilise ces nouvelles hypothèses
+  rw [hP] at hQ
+  linarith [hQ]
+\end{codelean}
+
+Attention, \ci{⟨} et \ci{⟩} sont des chevrons, et non des parenthèses.
+On les obtient avec \ci{\<} et \ci{\>}.
+Avec plusieurs « et », \ci{obtain} permet de récupérer plusieurs preuves à la fois.
+
+Certains théorèmes fournissent aussi un « et ».
+Par exemple, l'antisymétrie d'une relation d'ordre s'écrit :
+\[
+  x=y\quad\longleftrightarrow\quad (x\leq y)\land(y\leq x).
+\]
+C'est le théorème \ci{le_antisymm_iff}.
+
+%---------------------------------------------------
+\subsection*{Démontrer un « et »}
+
+Pour démontrer $P\land Q$, il faut fournir \textbf{deux preuves} :
+une de $P$ et une de $Q$.
+Le mot-clé \defi{constructor} sépare le but en deux sous-buts.
+Les deux blocs de preuve commencent par \ci{·},
+un point central obtenu avec \ci{\.} ou \ci{\dot}.
+Il faut aussi bien respecter l'indentation.
+
+\begin{codelean}
+theorem demontrer_et (x y : ℝ) (h : x + y = 2) :
+    ((x + y) ^ 2 = 4) ∧ (x * y ≤ 1) := by
+  constructor
+  -- On prouve d'abord le terme de gauche du "et" :
+  · rw [h]
+    norm_num
+  -- Puis le terme de droite :
+  · have hxy : 4 * x * y = (x + y) ^ 2 - (x - y) ^ 2 := by ring
+    rw [h] at hxy
+    have hcarre : 0 ≤ (x - y) ^ 2 := sq_nonneg (x - y)
+    linarith
+\end{codelean}
+
+Tout ce qu'on ajoute dans un bloc reste local à ce bloc.
+On retrouve dans les deux blocs les hypothèses de départ, ici \ci{h}.
+
+Astuce. Pour prouver d'abord le terme de droite, on peut écrire
+\ci{swap} juste après \ci{constructor}.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Le « ou » logique}
+
+%---------------------------------------------------
+\subsection*{Démontrer un « ou »}
+
+L'assertion « $P$ ou $Q$ », notée $P\lor Q$, prend la valeur Vrai
+lorsqu'au moins une des deux assertions prend la valeur Vrai.
+En maths, le « ou » est \defi{inclusif} : les deux peuvent être vraies.
+En Lean, le symbole \ci{∨} s'obtient avec \ci{\or}.
+
+Pour démontrer $P\lor Q$, il suffit de démontrer un des deux côtés.
+On choisit le côté gauche avec \defi{left}, ou le côté droit avec \defi{right}.
+
+\begin{codelean}
+theorem demontrer_ou (n : ℕ) (h : n ≥ 10) :
+    (n ^ 2 ≤ 16) ∨ (n ^ 2 ≥ 25) := by
+  -- je me concentre sur le côté droit uniquement :
+  right
+  -- et sa preuve est immédiate :
+  nlinarith
+\end{codelean}
+
+Après \ci{right}, le seul but à démontrer est $n ^ 2 \ge 25$.
+
+%---------------------------------------------------
+\subsection*{Un « ou » fourni par un théorème}
+
+Certains théorèmes donnent un « ou » comme conclusion.
+Pour des réels $x$ et $y$ :
+\begin{itemize}
+  \item $xy=0\leftrightarrow (x=0)\lor(y=0)$ : \ci{mul_eq_zero}.
+  \item $x^2=y^2\leftrightarrow (x=y)\lor(x=-y)$ : \ci{sq_eq_sq_iff_eq_or_eq_neg}.
+  \item $|x|=|y|\leftrightarrow (x=y)\lor(x=-y)$ : \ci{abs_eq_abs}.
+\end{itemize}
+
+Ce qui peut s'utiliser ainsi, par exemple :
+\begin{codelean}
+theorem produit_nul (a b : ℝ) (h : (a - 2) * (b - 3) = 0) :
+    (a = 2) ∨ (b = 3) := by
+  -- on change h en son équivalent via 'mul_eq_zero'
+  rw [mul_eq_zero] at h
+  rw [sub_eq_zero, sub_eq_zero] at h
+  exact h
+\end{codelean}
+
+\ci{rw} remplace aussi une assertion par une assertion équivalente.
+La première réécriture, avec \ci{mul_eq_zero}, donne \ci{h : (a - 2 = 0) ∨ (b - 3 = 0)}.
+Le lemme \ci{sub_eq_zero} exprime $a-b=0\leftrightarrow a=b$.
+On l'applique aux deux côtés du « ou » dans \ci{h}, qui a alors exactement la forme du but.
+La réécriture fonctionne dans le but ou dans une hypothèse,
+même à l'intérieur d'un « et » ou d'un « ou ».
+
+Plus généralement, avec \ci{h : P ↔ Q},
+\ci{rw [h]} remplace $P$ par $Q$, et \ci{rw [← h]} remplace $Q$ par $P$.
+
+%---------------------------------------------------
+\subsection*{Utiliser un « ou »}
+
+Pour utiliser un « ou », il faut traiter les deux cas.
+Avec une hypothèse \ci{h : P ∨ Q}, il faut démontrer le même résultat
+en supposant $P$, puis en supposant $Q$.
+La tactique \defi{rcases} sépare la preuve en deux cas :
+
+\begin{codelean}
+theorem utiliser_ou (x : ℝ) (h : (x = 2) ∨ (x = -2)) :
+    x ^ 2 = 4 := by
+  rcases h with h1 | h2
+  -- 1er cas (h1 : x = 2) : on montre x ^ 2 = 4
+  · rw [h1]
+    norm_num
+  -- 2nd cas (h2 : x = -2) : on montre aussi x ^ 2 = 4
+  · rw [h2]
+    norm_num
+\end{codelean}
+
+Dans le premier bloc, on dispose de \ci{h1 : x = 2}.
+Dans le second, on dispose de \ci{h2 : x = -2}.
+Le but est \ci{x ^ 2 = 4} dans les deux cas.
+Les hypothèses propres à un cas ne passent pas dans l'autre.
+
+
+Voici une version plus théorique de l'utilisation du « ou »,
+appelée \defi{règle d'élimination du « ou »} :\\
+\centerline{si $P\lor Q$, $P\to R$ et $Q\to R$, alors $R$.}
+
+Ce sera un exercice à faire dans les fiches.
+
+\begin{codelean}
+theorem exercice3 (P Q R : Prop)
+    (h1 : P ∨ Q) (h2 : P → R) (h3 : Q → R) :
+    R := by
+  sorry
+\end{codelean}
+
+
+Remarque. Attention au parenthésage :
+Vous savez que \ci{a * b * c} signifie \ci{(a * b) * c}, mais par contre \ci{P ∨ Q ∨ R} signifie \ci{P ∨ (Q ∨ R)}.
+%Pour traiter un produit de trois facteurs, une réécriture avec \ci{mul_assoc} peut aider à retrouver le même parenthésage.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Démontrer une implication}
+
+%---------------------------------------------------
+\subsection*{Introduire une hypothèse}
+
+Pour démontrer $P\to Q$, on suppose $P$ Vrai et on doit alors prouver $Q$.
+Lorsque le but est \ci{P → Q}, la tactique \defi{intro} \ci{hP} :
+\begin{itemize}
+  \item ajoute l'hypothèse \ci{hP : P}.
+  \item et remplace le but par \ci{Q}.
+\end{itemize}
+
+\begin{codelean}
+theorem demontrer_implication (a b : ℝ) :
+    (a = 0) → (a * b = 0) := by
+  intro h
+  -- J'ai maintenant h : a = 0
+  -- Le nouveau but est : a * b = 0 :
+  rw [h]
+  rw [zero_mul]
+\end{codelean}
+
+Après \ci{intro h}, on dispose ici de \ci{h : a = 0}
+et le but est \ci{a * b = 0}.
+
+Prouver \ci{P → Q} revient à prouver \ci{Q} sous l'hypothèse \ci{h : P}.
+La démonstration est la même, seule la présentation change :
+
+\begin{codelean}
+theorem forme_hypothese (a b : ℝ) (h : a = 0) :
+    a * b = 0 := by
+  rw [h]
+  rw [zero_mul]
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Démontrer une équivalence}
+
+Pour démontrer $P\leftrightarrow Q$, il faut démontrer
+les deux implications $P\to Q$ et $Q\to P$.
+On utilise \ci{constructor}, puis \ci{intro} dans chacun des deux blocs :
+
+\begin{codelean}
+theorem demontrer_equivalence (x y : ℝ) :
+    (y = 2 * x - 3) ↔ (6 * (x - 1) - 3 * y = 3) := by
+  constructor
+  -- Sens direct → (mp)
+  · intro hmp
+    rw [hmp]
+    ring
+  -- Sens réciproque ← (mpr)
+  · intro hmpr
+    linarith
+\end{codelean}
+
+Dans le sens direct, on suppose $y=2x-3$ et on démontre l'autre égalité.
+Dans le sens réciproque, on suppose $6(x-1)-3y=3$ et on retrouve $y=2x-3$.
+Comme pour un « et », \ci{swap} permet de commencer par le second bloc.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Bilan}
+
+Voici comment utiliser un connecteur logique ou le justifier, selon qu'il se trouve dans une hypothèse ou dans le but.
+
+\begin{center}
+\begin{tabular}{@{}p{0.14\linewidth}p{0.38\linewidth}p{0.38\linewidth}@{}}
+\hline
+Connecteur & Pour l'utiliser en hypothèse & Pour le démontrer comme but \\
+\hline
+$P\land Q$ & Extraire les deux preuves avec \ci{obtain}, ou utiliser \ci{h.1} et \ci{h.2}. & \ci{constructor}, puis démontrer les deux côtés. \\[2mm]
+$P\lor Q$ & Traiter les deux possibilités avec \ci{rcases}. & Choisir un côté avec \ci{left} ou \ci{right}. \\[2mm]
+$P\to Q$ & Utiliser une preuve de $P$ pour obtenir $Q$, par exemple avec \ci{apply}. & \ci{intro hP}, puis démontrer $Q$. \\[2mm]
+$P\leftrightarrow Q$ & Choisir le sens utile avec \ci{.mp} ou \ci{.mpr}. & \ci{constructor}, puis démontrer les deux implications. \\
+\hline
+\end{tabular}
+\end{center}
+
+
+
+Attention au rôle des deux blocs :
+\begin{itemize}
+  \item Pour démontrer un « et », on prouve \emph{deux résultats différents}.
+  \item Pour utiliser un « ou », on prouve \emph{le même résultat dans deux cas}.
+\end{itemize}
+
+Une hypothèse ajoutée dans un bloc n'est disponible que dans ce bloc.
+
+\end{document}
