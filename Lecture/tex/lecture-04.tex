@@ -1,0 +1,747 @@
+% !TeX program = xelatex
+
+\documentclass[10pt,a4paper]{article}
+\usepackage{../../Technique/exo7lean}
+\setdefaultlanguage{english}
+
+\hypersetup{pdflang=en}
+
+\begin{document}
+
+\chapitre{Arithmetic I}
+
+\objectifs{Objective. Manipulate quantifiers and write proofs
+in arithmetic: divisibility, Euclidean division, calculations modulo $n$
+and conversions between types.}
+
+\href{https://www.youtube.com/@ApprendreLEAN}{Watch the course on YouTube} \textbf{(in French only)}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Divisibility and ``there exists''}
+
+%---------------------------------------------------
+\subsection*{Proving a ``there exists'' statement}
+
+The symbol $\exists$ means ``there exists''.
+In Lean, type \ci{\exists} to obtain \ci{∃}.
+The statement
+\[
+  \exists x\in E,\ P(x)
+\]
+means that there exists an element $x$ of $E$ such that $P(x)$ holds.
+
+To prove a statement with ``there exists'',
+we must provide Lean with a \defi{witness} $x$ satisfying the property.
+The \defi{use} tactic lets us propose this witness.
+
+Tip: do not forget the final ``\ci{s}'' in \ci{\exists}!
+
+Here is the statement ``there exists a real number whose square is $4$'':
+
+\begin{codelean}
+theorem exemple1a :
+    (∃ x : ℝ, x ^ 2 = 4) := by
+  -- Just take x = 2!
+  use 2
+  norm_num
+\end{codelean}
+
+After \ci{use 2}, it remains to check that $2^2=4$.
+Note that you do not have to declare $x$ as a variable.
+Here $x$ is a bound variable, introduced by ``there exists''.
+
+Here is another example: for an integer $n$, we can find an integer $m$
+strictly greater than $n^2$.
+
+\begin{codelean}
+theorem exemple1b (n : ℤ) :
+    (∃ m : ℤ, m > n ^ 2) := by
+  use n ^ 2 + 1
+  linarith
+\end{codelean}
+
+Finally, here is the statement that $\Q$ is dense in $\R$:
+between two distinct real numbers, there exists a rational number.
+This is a fundamental mathematical theorem, already present in Mathlib.
+
+\begin{codelean}
+theorem exemple1c (a b : ℝ) (h : a < b) :
+    ∃ q : ℚ, (q > a) ∧ (q < b) := by
+  exact exists_rat_btwn h
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Divisibility}
+
+In this chapter, we study arithmetic.
+Depending on the context, ``integer'' will mean a natural number ($\N$) or
+an integer ($\Z$). In this first part, we work with integers.
+
+For integers $a$ and $b$, we say that $a$ \defi{divides} $b$
+if there exists an integer $q$ such that $b=a q$.
+In Lean, we write \ci{a ∣ b}.
+Type \ci{\dvd} to obtain the ``divides'' symbol.
+
+Warning: the vertical bar for absolute value \ci{|}
+(on the \ci{6} key of a French keyboard) is \textbf{not} the right symbol.
+\ci{|} and \ci{∣} are different, even though the difference is almost invisible to the naked eye.
+This is unfortunate, but that is how it is.
+
+Here is the definition of divisibility and the corresponding Lean theorem:
+\[
+  a\mid b \quad\liff\quad \exists q\in\Z,\ b=a q
+  \qquad\text{: }\texttt{dvd\_def}
+\]
+
+\begin{codelean}
+theorem exemple2 (n : ℤ) (h : n = 12) :
+    6 ∣ n := by
+  rw [dvd_def]
+  rw [h]
+  use 2
+  norm_num
+\end{codelean}
+
+After \ci{rw [dvd_def]}, we must find an integer $c$ such that $n=6c$.
+Since $n=12$, we can take $c=2$.
+
+Remarks (prove them in Lean if you like):
+\begin{itemize}
+  \item $1$ and $-1$ divide any integer $n$.
+  \item $0$ is divisible by any integer $n$.
+\end{itemize}
+
+%---------------------------------------------------
+\subsection*{Using a ``there exists'' statement}
+
+Given a hypothesis \ci{h : ∃ x, P x},
+we obtain a witness \ci{k} and a hypothesis \ci{hk : P k} with
+\ci{obtain ⟨k, hk⟩ := h}.
+We now have $P(k)$ available.
+
+If $a$ is the exponential of a real number, then $a>0$:
+
+\begin{codelean}
+theorem exemple3a (a : ℝ) (h : ∃ x : ℝ, Real.exp x = a) :
+    a > 0 := by
+  obtain ⟨x, hx⟩ := h
+  rw [← hx]
+  exact Real.exp_pos x
+\end{codelean}
+
+Here is another example: if $a$ divides $b$ and $a$ divides $c$,
+then $a$ divides $b+c$.
+We use two ``there exists'' statements (the two divisibility statements in the hypothesis)
+and prove a third (for the conclusion).
+
+\begin{codelean}
+theorem exemple3b (a b c : ℤ) (hb : a ∣ b) (hc : a ∣ c) :
+    a ∣ b + c := by
+  rw [dvd_def] at hb
+  obtain ⟨k, hk⟩ := hb
+  rw [dvd_def] at hc
+  obtain ⟨l, hl⟩ := hc
+  use k + l
+  rw [hk, hl]
+  rw [mul_add]
+\end{codelean}
+
+The witnesses obtained from the hypotheses satisfy $b=ak$ and $c=al$.
+For the conclusion, we propose the witness $k+l$.
+
+%---------------------------------------------------
+\subsection*{Being even or odd}
+
+Here are the Lean definitions of even and odd for an integer $n$:
+\begin{itemize}
+  \item $n$ is even if and only if there exists $k\in\Z$ such that
+  $n=k+k$: \ci{Even n}
+  \item $n$ is odd if and only if there exists $k\in\Z$ such that
+  $n=2k+1$: \ci{Odd n}
+\end{itemize}
+
+For example:
+
+\begin{codelean}
+#eval Even 4   -- returns 'true'
+#eval Odd 8    -- returns 'false'
+\end{codelean}
+
+If $n$ is even, then $n+3$ is odd:
+
+\begin{codelean}
+theorem exemple4 (n : ℤ) :
+    Even n → Odd (n + 3) := by
+  -- Assume n is even:
+  intro h
+  -- There is therefore an l such that n = l + l:
+  rw [Even] at h
+  obtain ⟨l, hl⟩ := h
+  -- I will write n + 3 = 2 * (l + 1) + 1:
+  rw [Odd]
+  use l + 1
+  rw [hl]
+  linarith
+\end{codelean}
+
+Many things seem mathematically obvious,
+but nevertheless need to be explained to Lean.
+That is why there are hundreds of theorems in Lean/Mathlib.
+Many are just fairly elementary rewrites.
+
+%---------------------------------------------------
+\subsection*{Distinguishing two cases}
+
+Some proofs require us to distinguish several possible cases,
+for example whether $x$ is zero or not, whether $x$ is positive or not, etc.
+Another example: either $n$ is even or it is odd.
+
+The theorem \ci{Int.even_or_odd} lets us distinguish the two cases.
+Here is the structure of a proof to complete:
+
+\begin{codelean}
+theorem exemple5 :
+    ∀ n : ℤ, Even (n * (n + 1)) := by
+  intro n
+  rcases Int.even_or_odd n with h_pair | h_impair
+  · -- 1st case. Here n is even
+    sorry
+  · -- 2nd case. Here n is odd
+    sorry
+\end{codelean}
+
+In the first case we have \ci{h_pair : Even n},
+and in the second \ci{h_impair : Odd n}.
+%The tactic \ci{norm_num} could shorten some proofs
+%by directly recognizing that integers are even or odd.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{``For all''}
+
+%---------------------------------------------------
+\subsection*{Proving a ``for all'' statement}
+
+The symbol $\forall$ means ``for all''.
+In Lean, type \ci{\forall} to obtain \ci{∀}.
+The statement
+\[
+  \forall x\in E,\ P(x)
+\]
+means that, for every element $x$ of $E$, $P(x)$ holds.
+
+To prove a statement with ``for all'',
+we must provide Lean with a proof valid for any $x$,
+which we introduce with \ci{intro x}.
+
+Here is the statement ``for every real number, its square is nonnegative'':
+
+\begin{codelean}
+theorem exemple1 :
+    (∀ x : ℝ, x ^ 2 ≥ 0) := by
+  -- Let x be arbitrary but fixed:
+  intro x
+  -- I must give a proof for this x:
+  exact sq_nonneg x
+\end{codelean}
+
+In the statement, $x$ is a bound variable.
+After \ci{intro x}, $x$ becomes a concrete variable.
+
+Note that there is only a difference in form with the following version,
+in which we declare an arbitrary variable $x$
+and the statement concerns that variable:
+
+\begin{codelean}
+theorem exemple1bis (x : ℝ) :
+    x ^ 2 ≥ 0 := by
+  exact sq_nonneg x
+\end{codelean}
+
+We can introduce several variables one after another.
+For example, \ci{∀ a : ℝ, ∀ b : ℝ, ...} can also be written
+\ci{∀ a b : ℝ, ...}.
+
+%---------------------------------------------------
+\subsection*{Using a ``for all'' statement}
+
+Using a ``for all'' statement is quite simple:
+we only need to say which value we want to apply the statement to.
+Suppose we have the hypothesis \ci{h : ∀ x : ℝ, f x ≥ x}.
+Then we obtain the proposition for the value of our choice:
+\begin{itemize}
+  \item \ci{h 3} gives \ci{f 3 ≥ 3}
+  \item \ci{h 5} gives \ci{f 5 ≥ 5}
+  \item \ci{h (a + 1)} gives \ci{f (a + 1) ≥ a + 1}
+\end{itemize}
+
+Here is a complete example. Note the use of a ``for all'' statement
+in a hypothesis:
+
+\begin{codelean}
+theorem exemple2 (a : ℤ)
+    (h : ∀ x : ℤ, a * x ≥ 0) :
+    a = 0 := by
+  -- For x = 1, we obtain a ≥ 0:
+  have h1 : a * 1 ≥ 0 := h 1
+  -- For x = -1, we obtain a ≤ 0:
+  have h2 : a * (-1) ≥ 0 := h (-1)
+  -- Therefore a = 0:
+  linarith
+\end{codelean}
+
+
+%---------------------------------------------------
+\subsection*{The order of quantifiers}
+
+In \ci{∀ x : ℝ, ∃ y : ℝ, P x y}, start with \ci{intro x}.
+The witness $y$ you choose with \ci{use} may depend on $x$.
+In \ci{∃ y : ℝ, ∀ x : ℝ, P x y}, choose $y$ first.
+The same witness must work for every value of $x$.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Euclidean division}
+
+In this part, we work mostly with natural numbers ($\N$).
+
+%---------------------------------------------------
+\subsection*{Quotient and remainder}
+
+For the Euclidean division of $a$ by $b$:
+\begin{itemize}
+  \item \ci{a / b} is the quotient
+  \item \ci{a % b} is the remainder
+\end{itemize}
+
+Warning: if $a$ and $b$ are integers (in $\N$ or $\Z$),
+then \ci{a / b} is an integer.
+
+\begin{codelean}
+#check 5 / 2  -- returns its type, here ℕ
+#eval 5 / 2   -- returns its value, here 2
+\end{codelean}
+
+A feature of Lean: division by $0$ is not forbidden and returns $0$:
+
+\begin{codelean}
+#eval 5 / 0   -- returns 0
+\end{codelean}
+
+Pitfall: $2 \times (5/2)$ is not equal to $5$ if the calculation is done in $\N$,
+because $5/2$ is then $2$.
+To work with rational numbers, we must tell Lean:
+
+\begin{codelean}
+#check (5 : ℚ) / 2   -- returns its type, here ℚ
+#eval (5 : ℚ) / 2    -- returns its value, here 5/2
+\end{codelean}
+
+Likewise, we must be careful with subtraction:
+Lean allows the calculation $3-5$ in $\N$, but returns $0$.
+
+\begin{codelean}
+#check 3 - 5  -- returns its type, here ℕ
+#eval 3 - 5   -- returns 0
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Existence of the quotient and remainder}
+
+For any natural numbers $a$ and $b$, there exist $q$ and $r$ such that
+\[
+  a=bq+r
+  \qquad\text{with}\qquad
+  q=a/b \quad\text{and}\quad r=a\bmod b.
+\]
+Moreover, if $b>0$, then $r<b$.
+
+These properties are Lean theorems:
+\begin{itemize}
+  \item $a\bmod b+b(a/b)=a$: \ci{Nat.mod_add_div}
+  \item if $b>0$, then $a\bmod b<b$: \ci{Nat.mod_lt}
+\end{itemize}
+
+\begin{codelean}
+theorem exemple1a (a b : ℕ) :
+    a % b + b * (a / b) = a := by
+  exact Nat.mod_add_div a b
+
+theorem exemple1b (a b : ℕ) (hb : 0 < b) :
+    a % b < b := by
+  exact Nat.mod_lt a hb
+\end{codelean}
+
+For example, if the remainder of the division of $a$ by $b$ is zero,
+then $b$ divides $a$:
+
+\begin{codelean}
+theorem exemple1c (a b : ℕ) :
+    (a % b = 0) → (b ∣ a) := by
+  intro h
+  have h1 := Nat.mod_add_div a b
+  rw [h, zero_add] at h1
+  rw [dvd_def]
+  use (a / b)
+  exact h1.symm
+\end{codelean}
+
+We use the equality given by Euclidean division and replace
+the remainder by $0$. The quotient $a/b$ is then a witness for divisibility.
+The converse is true (see below).
+
+
+%---------------------------------------------------
+\subsection*{Existence and uniqueness}
+
+In mathematics, when we say ``there exists $x$ such that $P(x)$'',
+this actually means ``there exists at least one $x$ such that $P(x)$''.
+If we want ``there exists a \textbf{unique} $x$ such that $P(x)$'',
+we must add the following condition to existence:
+if $P(x)$ and $P(y)$ hold, then $x=y$.
+In other words, if it holds for two elements,
+then those elements are identical. This means that only one element
+is possible.
+
+For example, if $a=bq$, then $q$ is unique provided that $b$ is nonzero.
+Here is how to cancel $a$ with \ci{mul_right_cancel₀} if $a$ is nonzero.
+The subscript \ci{₀} reminds us of the hypothesis: type \ci{\0} to obtain it. Here is an example of using \ci{mul_right_cancel₀}:
+
+\begin{codelean}
+theorem exemple2 (a x y : ℝ) (h0 : a ≠ 0) (h : x * a = y * a) :
+    x = y := by
+  exact mul_right_cancel₀ h0 h
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Uniqueness of Euclidean division}
+
+The quotient $q$ and remainder $r$ in Euclidean division are unique,
+thanks to the condition $r<b$. But we also need $b>0$ for this uniqueness.
+This is the theorem \ci{Nat.div_mod_unique}, to be used as in the example
+below:
+
+\begin{codelean}
+theorem exemple3 (a b q r : ℕ) (hb : b > 0) :
+    (a / b = q ∧ a % b = r) ↔
+      (r + b * q = a ∧ r < b) := by
+  exact Nat.div_mod_unique hb
+\end{codelean}
+
+It should be understood as follows: the only way to have $a=bq+r$ and $r<b$
+is for $q=a/b$ and $r=a\bmod b$.
+We can use it to prove the converse of the previous result:
+if $b\mid a$ and $b>0$, then $a\bmod b=0$.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Calculations modulo n}
+
+%---------------------------------------------------
+\subsection*{Integers modulo n}
+
+Consider the ring $\Z/n\Z$ of integers modulo $n$.
+Two integers $a$ and $b$ have the same class in $\Z/n\Z$ if and only if
+they have the same remainder modulo $n$. These are calculations modulo $n$.
+
+Examples modulo $n=12$:
+\begin{itemize}
+  \item $20+10=6$, because $30=2\cdot12+6$
+  \item $23=-1$, because $23=2\cdot12-1$: they are equal up to a multiple of $12$
+  \item $3\cdot6=6$
+  \item $5^2=1$
+\end{itemize}
+
+
+An integer $a$ is $0$ modulo $n$ if and only if $n$ divides $a$.
+Calculating modulo $n$ is often much more efficient
+for proving divisibility.
+
+In Lean, we specify \ci{a : ZMod n}.
+If $a$, $b$ and $n$ are numerical values,
+\ci{decide} can perform the calculations:
+
+\begin{codelean}
+example : (4 * 5 + 6 : ZMod 19) = 7 := by decide
+\end{codelean}
+
+\ci{rw}, \ci{ring} and \ci{linear_combination} also apply.
+If we have an identity in $\Z$, for example \ci{h : 3 * a + 5 * b = 0},
+we can use it to calculate modulo $n$.
+For example, \ci{simp [h]} simplifies
+\ci{((3 * a + 5 * b : ℤ) : ZMod n)} to $0$.
+
+\begin{codelean}
+theorem exemple1 (a b : ZMod 7) (ha : a + 12 * b = 10) (hb : b = 20) :
+    a = 1 := by
+  rw [hb] at ha
+  have h1 : (12 * 20 : ZMod 7) = 2 := by decide
+  rw [h1] at ha
+  have h2 : a = 10 - 2 := by linear_combination ha
+  have h3 : (10 - 2 : ZMod 7) = 1 := by decide
+  rw [h3] at h2
+  exact h2
+\end{codelean}
+
+%---------------------------------------------------
+\subsection*{Checking all cases}
+
+To check that the function $f(x)=x^2-2$ never vanishes in $\Z/3\Z$,
+the simplest approach is to check all cases: $x=0$, $x=1$, $x=2$.
+Here is how:
+
+\begin{codelean}
+theorem exemple2 (x : ZMod 3) :
+    x ^ 2 - 2 ≠ 0 := by
+  -- Obtain the three possible cases:
+  have hx : x = 0 ∨ x = 1 ∨ x = 2 := by
+    revert x
+    decide
+  -- Handle each case one by one:
+  rcases hx with h0 | h1 | h2
+  · -- x = 0
+    rw [h0]
+    decide
+  · -- x = 1
+    rw [h1]
+    decide
+  · -- x = 2
+    rw [h2]
+    decide
+\end{codelean}
+
+When there is a finite number of cases, Lean can check them one by one.
+The instruction \ci{revert x} puts $x$ back in the goal as a ``for all'' statement,
+then \ci{decide} checks all cases.
+For two variables, we can write \ci{revert x y}.
+
+
+%---------------------------------------------------
+\subsection*{Functions on integers modulo n}
+
+We can define functions on $\Z/n\Z$.
+For example, $f : \Z/5\Z\to\Z/5\Z$ defined by $f(x)=x^2-2$:
+
+\begin{codelean}
+def f (x : ZMod 5) : ZMod 5 := x ^ 2 - 2
+#eval f 3
+\end{codelean}
+
+You can check that $f$ never vanishes.
+You can also check that the same expression $x^2-2$ on $\Z/7\Z$
+does have zeros this time.
+If $n$ is any natural number, we can also work with
+the general ring \ci{ZMod n}.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conversions}
+
+We move on to the technical and sometimes tedious part of Lean:
+converting between different types.
+
+%---------------------------------------------------
+\subsection*{Types and conversions}
+
+In Lean, every term has a type.
+For example, \ci{a : ℕ} is read as ``$a$ has type $\N$'',
+in other words ``$a$ is a natural number''.
+
+In mathematics, we write the same symbol $2$ in $\N$, $\Z$, $\Q$, $\R$
+and even in $\Z/5\Z$. Lean uses the context to give $2$ a type.
+This notion of type is very important in computer science.
+In Python, the type is generally not specified in the program.
+But in C, Rust and Lean, types must be specified
+and are checked before execution,
+with particularly strict rules in Lean.
+
+We can specify this type in parentheses:
+
+\begin{codelean}
+#check (2 : ℕ)
+#check (2 : ℤ)
+#check (2 : ℚ)
+#check (2 : ℝ)
+#check (2 : ZMod 5)
+\end{codelean}
+
+The variable $a$ below is defined with type $\N$.
+We can use $a$ as an integer by writing \ci{(a : ℤ)},
+or as a real number by writing \ci{(a : ℝ)}.
+In the \emph{InfoView}, Lean displays the conversion with a small upward arrow: \ci{↑a}.
+
+\begin{codelean}
+variable (a b : ℕ)
+#check a        -- A natural number.
+#check (a : ℤ)  -- The corresponding integer.
+#check (a : ℝ)  -- The corresponding real number.
+#check a        -- The variable a still has type ℕ.
+\end{codelean}
+
+These three terms represent the same number, each in a different type.
+If \ci{a : ℕ}, then \ci{(a : ℤ)} denotes the integer corresponding to $a$.
+The term \ci{a} remains of type \ci{ℕ}, whereas the expression
+\ci{(a : ℤ)} has type \ci{ℤ}.
+This passage from one type to another is called a \defi{coercion}
+(the French term is \emph{coercition}). Lean displays the converted term
+as \ci{↑a}.
+
+Fortunately, Lean often understands from the context
+which type to give a number or which conversion to make.
+Below, the function expects a real number. Lean automatically converts
+the natural number $a$ to a real number before applying the function.
+% In the definition, $2$ is already a real number, according to the context.
+
+\begin{codelean}
+def double_reel (x : ℝ) : ℝ := 2 * x
+#check double_reel a
+\end{codelean}
+
+We can also convert the result of a calculation.
+In the following two lines, the final result has type $\R$.
+% In which type is the addition performed?
+
+\begin{codelean}
+#check ((a + b : ℕ) : ℝ)    -- Add in ℕ, then convert.
+#check ((a : ℝ) + (b : ℝ))  -- Convert, then add in ℝ.
+\end{codelean}
+
+What about the other direction? If we define $c$ as a real number equal to $2$,
+then $c$ has type $\R$.
+Writing \ci{(c : ℤ)} causes a type error, even though $c$ equals $2$.
+To go from a real number to an integer, we can for example take
+its floor with \ci{Int.floor}.
+
+\begin{codelean}
+def c := (2 : ℝ)
+#check c
+-- #check (c : ℤ)  -- error
+#check (Int.floor c)
+\end{codelean}
+
+
+%---------------------------------------------------
+\subsection*{Rewriting conversions}
+
+The \defi{push\_cast} tactic pushes the conversion inward:
+\ci{↑(a + b)} becomes \ci{↑a + ↑b}.
+
+\begin{codelean}
+theorem exemple2a (a b : ℤ) :
+    ((a + b : ℤ) : ℝ) = (a : ℝ) + (b : ℝ) := by
+  push_cast
+  rfl
+\end{codelean}
+
+The \defi{norm\_cast} tactic gathers conversions and eliminates them
+when possible. Look at \ci{h} in the \emph{InfoView}:
+the inequality moves from $\R$ to $\Z$.
+
+\begin{codelean}
+theorem exemple2b (a b : ℤ) (h : (a : ℝ) * (b : ℝ) < 100) :
+    b * a < 100 := by
+  -- Here: 'h : ↑a * ↑b < 100' in ℝ
+  norm_cast at h
+  -- Here: 'h : a * b < 100' in ℤ
+  rw [mul_comm b a]
+  exact h
+\end{codelean}
+
+\ci{exact_mod_cast h} simplifies conversions in the goal and in
+the type of \ci{h}, then concludes like \ci{exact}.
+A very common use: a nonzero integer remains nonzero in $\R$.
+
+\begin{codelean}
+theorem exemple2c (q : ℕ) (hq : q ≠ 0) :
+    (q : ℝ) ≠ 0 := by
+  exact_mod_cast hq
+
+theorem exemple2d (a b : ℤ) (h : a < b) :
+    (a : ℝ) < (b : ℝ) := by
+  exact_mod_cast h
+\end{codelean}
+
+
+%---------------------------------------------------
+\subsection*{Miscellaneous final remarks}
+
+\textbf{A.} Note that the same symbol \ci{+} represents
+different functions depending on the context:
+
+\begin{codelean}
+#check fun (a b : ℕ) => a + b  -- ℕ → ℕ → ℕ
+#check fun (a b : ℝ) => a + b  -- ℝ → ℝ → ℝ
+\end{codelean}
+
+\textbf{B.} The beginning of a name often indicates the type involved:
+\ci{Nat.succ_ne_zero} for $\N$, \ci{Int.mul_comm} for $\Z$
+or \ci{Real.exp_add} for $\R$.
+
+\textbf{C.} \ci{simp} can replace \ci{push_cast} or \ci{exact_mod_cast}.
+In the example below, \ci{simp [h]} replaces $a$ with $b+1$
+under the conversion, then rewrites the sum in $\R$.
+
+\begin{codelean}
+theorem exemple6c (a b : ℤ) (h : a = b + 1) :
+    (a : ℝ) = (b : ℝ) + 1 := by
+  simp [h]
+\end{codelean}
+
+\textbf{D.} \ci{congrArg} also transforms equalities.
+Here it transforms $y=x+1$ (in $\Z$) into $\exp(y)=\exp(x+1)$ (in $\R$).
+
+\begin{codelean}
+theorem exemple6d (x y : ℤ) (h : y = x + 1) :
+    Real.exp (y : ℝ) = Real.exp (x + 1 : ℝ) := by
+  have h' : (y : ℝ) = (x + 1 : ℝ) := by exact_mod_cast h
+  let f (t : ℝ) : ℝ := Real.exp t
+  have hf : f y = f (x + 1) := congrArg f h'
+  unfold f at hf
+  exact hf
+\end{codelean}
+
+\textbf{E.} Naturally, we can transport a statement only if it
+remains true after conversion.
+For example, $3\cdot4\ne0$ in $\Z$. You cannot transport
+this inequality to \ci{ZMod 6}, because \ci{(3 * 4 : ZMod 6) = 0}.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Summary}
+
+\begin{itemize}
+  \item To prove \ci{∃ x : E, P x}, choose a witness \ci{t : E}
+  and write \ci{use t}. It then remains to prove \ci{P t}.
+
+  \item Given \ci{h : ∃ x : E, P x},
+  \ci{obtain ⟨x, hx⟩ := h} gives a witness \ci{x : E}
+  and a proof \ci{hx : P x}.
+
+  \item To prove \ci{∀ x : E, P x}, write \ci{intro x}.
+  We obtain a variable \ci{x : E} and the goal becomes \ci{P x}.
+
+  \item Given \ci{h : ∀ x : E, P x} and \ci{t : E},
+  \ci{have ht : P t := h t} gives a proof of \ci{P t}.
+
+  \item \ci{a ∣ b} means that $a$ divides $b$.
+  The theorem \ci{dvd_def} recovers the definition with a witness.
+
+  \item \ci{Even n} and \ci{Odd n} mean that $n$ is even or odd.
+  \ci{Int.even_or_odd} lets us distinguish the two cases.
+
+  \item In $\N$, \ci{a / b} and \ci{a % b}
+  give the quotient and remainder.
+  \ci{Nat.mod_add_div} gives their relation to $a$.
+  If $b>0$, the remainder is strictly less than $b$ and
+  \ci{Nat.div_mod_unique} expresses uniqueness.
+
+  \item \ci{ZMod n} allows us to calculate modulo $n$.
+  \ci{decide} checks a numerical calculation or a finite number of cases.
+
+  \item A conversion lets us use a number in another type.
+  \ci{push_cast}, \ci{norm_cast} and \ci{exact_mod_cast} help manipulate
+  these conversions.
+\end{itemize}
+
+\end{document}
